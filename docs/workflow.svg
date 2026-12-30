@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+  <title id="title">屏渡 · DeskFerry — 轻点 iPad，让 Mac 桌面随你走</title>
+  <desc id="desc">轻点 iPad 上的连接 Mac 快捷指令，指令经局域网到达 Mac，随航画面通过无线或 USB 显示在 iPad 上。Tap the shortcut on iPad to start Sidecar on a nearby Mac. The request travels over the LAN. The display uses Wi-Fi or USB.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".48">
+      <stop stop-color="#1e1f47"/><stop offset=".55" stop-color="#10182f"/><stop offset="1" stop-color="#092b34"/>
+    </linearGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="#7166ef" stop-opacity=".38"/><stop offset="1" stop-color="#5247d9" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ocean">
+      <stop stop-color="#2de8ce" stop-opacity=".18"/><stop offset="1" stop-color="#1be7c4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#07071c" stop-opacity=".92"/><stop offset=".72" stop-color="#07071c" stop-opacity=".52"/><stop offset="1" stop-color="#07071c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silver" x2=".93" y2=".5">
+      <stop stop-color="#878eaa"/><stop offset=".046" stop-color="#e3e6f9"/><stop offset=".22" stop-color="#c2c7dc"/>
+      <stop offset=".75" stop-color="#aab4cc"/><stop offset=".945" stop-color="#d2dced"/><stop offset="1" stop-color="#7989ac"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1=".15" x2=".94" y2=".85">
+      <stop stop-color="#f3f5ff"/><stop offset=".48" stop-color="#e1e6ff"/><stop offset="1" stop-color="#b3c1df"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".85" y2=".95">
+      <stop stop-color="#e4dcff"/><stop offset=".31" stop-color="#8a87b5"/><stop offset=".61" stop-color="#454d6e"/><stop offset="1" stop-color="#acd8df"/>
+    </linearGradient>
+    <linearGradient id="link">
+      <stop stop-color="#bc9dff"/><stop offset=".48" stop-color="#82b5ff"/><stop offset="1" stop-color="#6affdb"/>
+    </linearGradient>
+    <linearGradient id="home" x2=".92" y2=".88">
+      <stop stop-color="#473584"/><stop offset=".5" stop-color="#22265c"/><stop offset="1" stop-color="#13616d"/>
+    </linearGradient>
+    <linearGradient id="tile" x2=".3" y2="1">
+      <stop stop-color="#78bcff"/><stop offset=".43" stop-color="#4189ff"/><stop offset="1" stop-color="#294bdb"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".13" y2="1">
+      <stop stop-color="#36388f"/><stop offset=".33" stop-color="#7775e4"/><stop offset=".64" stop-color="#ed9bc5"/><stop offset=".89" stop-color="#ffb59c"/><stop offset="1" stop-color="#ffe3b8"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".15" y2="1">
+      <stop stop-color="#a0b4fc"/><stop offset=".34" stop-color="#6389df"/><stop offset="1" stop-color="#1b467f"/>
+    </linearGradient>
+    <linearGradient id="light" x2="0" y2="1">
+      <stop stop-color="#fff2bd"/><stop offset="1" stop-color="#ffa48e" stop-opacity=".05"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#c1dcff" opacity=".14"/>
+    </pattern>
+    <clipPath id="display"><rect x="661" y="145" width="460" height="300" rx="17"/></clipPath>
+    <style>
+      text {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#fafaff}
+      .sub {fill:#bdcbe4;font-size:21px}
+      .step {font-size:24px;font-weight:600}
+      .label {font-size:21px;font-weight:600;fill:#e3e2ff}
+      .mint {fill:#76f3d2}
+      .touch,.request,.home,.ring,.stream {opacity:0}
+      .arc {fill:none;stroke:url(#link);stroke-linecap:round}
+      @media (prefers-reduced-motion:no-preference) {
+        .home {animation:home 10s ease-in-out infinite}
+        .tile {animation:press 10s ease-in-out infinite;transform-origin:891px 272px}
+        .touch {animation:touch 10s ease-in-out infinite}
+        .ring {animation:ripple 10s ease-out infinite;transform-origin:914px 293px}
+        .request {animation:request 10s ease-in-out infinite}
+        .lamp {animation:lamp 10s ease-in-out infinite}
+        .signal {animation:signal 10s ease-in-out infinite}
+        .stream {animation:stream 10s linear infinite}
+        .desktop {animation:desktop 10s ease-in-out infinite}
+        .boat {animation:sail 10s ease-in-out infinite}
+        .cursor {animation:cursor 10s ease-in-out infinite}
+        .first {animation:first 10s ease-in-out infinite}
+        .second {animation:second 10s ease-in-out infinite}
+        .third {animation:third 10s ease-in-out infinite}
+      }
+      @keyframes home {0%,49%,100% {opacity:1} 56%,94% {opacity:0}}
+      @keyframes press {0%,12%,19%,100% {transform:scale(1)} 15% {transform:scale(.91)}}
+      @keyframes touch {0%,8%,21%,100% {opacity:0} 13%,16% {opacity:1}}
+      @keyframes ripple {0%,13% {opacity:0;transform:scale(.3)} 14% {opacity:1} 24%,100% {opacity:0;transform:scale(2.75)}}
+      @keyframes request {0%,19% {opacity:0;transform:translateX(0)} 21%,31% {opacity:1} 33%,100% {opacity:0;transform:translateX(-214px)}}
+      @keyframes lamp {0%,30%,100% {opacity:.08} 35%,93% {opacity:1}}
+      @keyframes signal {0%,30%,100% {opacity:.2} 38%,92% {opacity:1}}
+      @keyframes stream {0%,35% {opacity:0;stroke-dashoffset:50} 38%,53% {opacity:1} 59%,100% {opacity:0;stroke-dashoffset:-236}}
+      @keyframes desktop {0%,48%,100% {opacity:0} 55%,94% {opacity:1}}
+      @keyframes sail {0%,46% {transform:translateX(-24px)} 98%,100% {transform:translateX(36px)}}
+      @keyframes cursor {0%,56% {transform:translate(38px,25px)} 68% {transform:translate(-8px,-12px)} 79%,100% {transform:translate(0,0)}}
+      @keyframes first {0%,19%,100% {opacity:1} 25%,94% {opacity:.28}}
+      @keyframes second {0%,19%,56%,100% {opacity:.28} 25%,50% {opacity:1}}
+      @keyframes third {0%,50%,100% {opacity:.28} 56%,94% {opacity:1}}
+    </style>
+  </defs>
+  <rect width="1200" height="600" rx="28" fill="url(#night)"/>
+  <ellipse cx="235" cy="300" rx="300" ry="274" fill="url(#bloom)"/>
+  <ellipse cx="902" cy="299" rx="340" ry="274" fill="url(#ocean)"/>
+  <rect x="47" y="128" width="1096" height="338" fill="url(#dots)"/>
+  <text x="61" y="63" font-size="41" font-weight="700">轻点 iPad，让 Mac 桌面随你走</text>
+  <text x="64" y="99" class="sub">One tap turns your iPad into a Mac display.</text>
+  <g transform="translate(910 36)">
+    <path d="M4 36 28 1v35z" fill="#c3b1ff"/>
+    <path d="M32 11 50 36H32z" fill="#87c9ff"/>
+    <path d="M0 40h55l-8 9H9z" fill="#70f5d2"/>
+    <text x="69" y="36" font-size="31" font-weight="650" letter-spacing="-.9">DeskFerry</text>
+  </g>
+  <!-- A logged-in Mac waits for the iPad shortcut. -->
+  <ellipse cx="218" cy="363" rx="182" ry="35" fill="url(#shadow)"/>
+  <rect x="111" y="340" width="215" height="27" rx="13" fill="#131c34" stroke="#424968"/>
+  <path d="M68 250H366v66q0 40-41 40H109q-41 0-41-40z" fill="url(#silver)" stroke="#c9cef0" stroke-width="1.6"/>
+  <path d="M91 207q8-16 41-16h170q33 0 41 16l22 38q9 25-35 25H104q-44 0-35-25z" fill="url(#lid)" stroke="#f3f4ff" stroke-width="2"/>
+  <path d="M69 257q7 14 38 14h220q31 0 38-14" stroke="#fff" stroke-opacity=".52" fill="none"/>
+  <g fill="#1a2034" stroke="#eef1ff" stroke-width="1.5">
+    <rect x="111" y="306" width="23" height="9" rx="4.5"/><rect x="145" y="306" width="23" height="9" rx="4.5"/>
+    <circle cx="314" cy="310" r="6.5"/>
+  </g>
+  <path d="M117 310.5h11m23 0h11" stroke="#697087" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="284" cy="310" r="3.2" fill="#f9fbff"/>
+  <g class="lamp">
+    <circle cx="284" cy="310" r="13" fill="#24e9cb" opacity=".20"/><circle cx="284" cy="310" r="7" fill="#5dffe4" opacity=".53"/>
+    <circle cx="284" cy="310" r="3.4" fill="#fff"/>
+  </g>
+  <text x="217" y="416" class="label" text-anchor="middle">Mac mini</text>
+  <!-- The request moves left. The display stream returns to the iPad. -->
+  <path d="M396 291H610" stroke="#b9c9ff" stroke-opacity=".58" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 10"/>
+  <g class="request">
+    <circle cx="610" cy="291" r="20" fill="#7dfbd7" opacity=".18"/><circle cx="610" cy="291" r="8" fill="#e5fffb"/>
+  </g>
+  <g class="signal">
+    <path class="arc" d="M394 291C461 291 456 218 503 218S552 291 614 291M394 291C461 291 456 364 503 364S552 291 614 291" opacity=".2" stroke-width="3"/>
+    <path class="arc" d="M394 291C451 291 467 247 503 247S555 291 614 291M394 291C451 291 467 335 503 335S555 291 614 291" opacity=".48" stroke-width="3.5"/>
+    <path class="arc" d="M394 291C443 291 461 316 499 316S564 291 614 291M394 291C443 291 461 266 499 266S564 291 614 291" stroke-width="5"/>
+    <path d="M594 274l20 17-20 17" stroke="#76f6d7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path class="stream" d="M394 291C443 291 461 316 499 316S564 291 614 291M394 291C443 291 461 266 499 266S564 291 614 291" stroke="#fff" stroke-dasharray="34 265" stroke-linecap="round" stroke-width="5" fill="none"/>
+  </g>
+  <text x="504" y="416" text-anchor="middle" class="label mint">Wi-Fi / USB</text>
+  <rect x="644" y="128" width="494" height="334" rx="33" fill="#090d1b" stroke="url(#edge)" stroke-width="4"/>
+  <rect x="695" y="122" width="33" height="4" rx="2" fill="#acb3d4"/>
+  <rect x="737" y="122" width="33" height="4" rx="2" fill="#acb3d4"/>
+  <circle cx="891" cy="137" r="3.4" fill="#252a48"/><circle cx="892" cy="136" r="1.1" fill="#686b97"/>
+  <g clip-path="url(#display)">
+    <rect x="661" y="145" width="460" height="300" fill="url(#home)"/>
+    <g class="home">
+      <path d="M642 164Q812 359 958 201T1160 194V120H645Z" fill="#a69aff" opacity=".19"/>
+      <path d="M648 365Q768 274 898 376T1140 301V450H657Z" fill="#4776e2" opacity=".53"/>
+      <path d="M648 374Q808 481 950 358T1136 320V450H648Z" fill="#82fff2" opacity=".26"/>
+      <g class="tile">
+        <rect x="844" y="225" width="94" height="94" rx="23" fill="url(#tile)" stroke="#cbe3ff" stroke-width="1.8"/>
+        <path d="M891 284v10m-13 1h26" stroke="white" stroke-width="5" stroke-linecap="round"/>
+        <rect x="864" y="250" width="54" height="34" rx="4" stroke="#fff" stroke-width="4.5" fill="none"/>
+      </g>
+      <text x="891" y="354" text-anchor="middle" font-size="24" font-weight="600">连接 Mac</text>
+      <circle class="touch" cx="914" cy="293" r="14" fill="#fff" stroke="#dffaff" stroke-width="5" stroke-opacity=".6"/>
+      <circle class="ring" cx="914" cy="293" r="18" fill="none" stroke="#fff" stroke-width="3"/>
+      <path d="M842 436h98" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <!-- A fictional desktop. The sail moves only after the display is online. -->
+    <g class="desktop">
+      <rect x="661" y="145" width="460" height="172" fill="url(#sky)"/>
+      <circle cx="950" cy="265" r="50" fill="#ffdfaa" opacity=".16"/>
+      <circle cx="950" cy="265" r="33" fill="#fff1c9"/>
+      <path d="M660 258l58 14 57-12 33 16 35-5 53 20 24 .5 22 10 108-42 90 36v24H660z" fill="#8272b5"/>
+      <path d="M661 242l53-18 58 16 61 44 31 6 42 22H661z" fill="#5955a1"/>
+      <path d="M1123 234l-45 16-34 31-49 13-33 19h161z" fill="#584f9a"/>
+      <rect x="661" y="310" width="460" height="140" fill="url(#water)"/>
+      <path d="M922 310h58l6 5h-16l18 6-22 4 11 3-3 5 18 7-21 1 22 7-35 6 29 7-8 8 26 11-42 12 36 33H891l35-34-34-9 39-20-23-5 25-8-17-6 12-5-11-3 21-7-25-4 25-5-14-4 14-2z" fill="url(#light)" opacity=".72"/>
+      <path d="M662 267l63-9 29 11 47 28 28 3 29 11H660z" fill="#393c83"/>
+      <path d="M1124 269l-48 6-38 28-38 7-13 7h140z" fill="#34397c"/>
+      <path d="M660 285l35-4 44 17 22 20 54 11-63 7 36 24-126 28z" fill="#252858"/>
+      <path d="M1126 303l-32 14-24 22-37 9 22 6-13 7 84 35z" fill="#192d5a"/>
+      <g fill="none" stroke-linecap="round">
+        <path d="M850 314h34m54 3h26m-82 7h22m79 4h25m-151 9h16m58 9h43m-27 10h28m-79 13h9m-104-13h27m176 19h18m-137 10h21" stroke="#e1f8ff" stroke-width="1.8" opacity=".68"/>
+        <path d="M798 196q24 2 60-3m-140 23q34 2 63-3m208 23q32 1 53-4" stroke="#ffe2fa" stroke-width="2.6" opacity=".35"/>
+        <path d="M881 220q4-2 8 3 2-5 8-6m7 11q3-1 6 2 1-4 6-5" stroke="#463d8e" stroke-width="2"/>
+      </g>
+      <g class="boat">
+        <path d="M866 352l26-41v41z" fill="#fff8dd"/><path d="M895 322l18 30h-18z" fill="#ffe4bd"/>
+        <path d="M861 355h56l-8 8h-40z" fill="#2b2f68"/>
+        <path d="M843 364h71m-49 5h28" stroke="#e1f9ff" stroke-width="2" stroke-linecap="round" opacity=".78"/>
+      </g>
+      <path d="M661 352l49 8 34 18 83 21 20 46H660z" fill="#132449"/>
+      <path d="M1121 369l-47 13-57 4-60 31-88 28h252z" fill="#122348"/>
+      <!-- Menu strip and a compact, abstract dock. -->
+      <path d="M660 145h462v24H660z" fill="#171939" opacity=".53"/>
+      <g stroke="#e8f2ff" stroke-width="3" fill="none" stroke-linecap="round">
+        <path d="M678 157h5m14 0h22m12 0h14m12 0h10m12 0h15m289 0h15" opacity=".93"/>
+        <path d="M1049 154q6-5 12 0m-10 3q4-3 8 0m-5 3h2" stroke-width="2"/>
+      </g>
+      <rect x="771" y="395" width="240" height="41" rx="12" fill="#dbe7ff" fill-opacity=".29" stroke="#fff" stroke-opacity=".42"/>
+      <g transform="translate(779 402)">
+        <rect width="27" height="27" rx="7" fill="#84c7ff"/>
+        <path d="M6 18q8 6 15 0M8 8v3m11-3v3" stroke="#203267" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <rect x="33" width="27" height="27" rx="7" fill="#fafaff"/><path d="M33 8q0-8 8-8h11q8 0 8 8z" fill="#ff7276"/>
+        <path d="M40 14h13m-13 5h9" stroke="#636791" stroke-width="2"/>
+        <rect x="66" width="27" height="27" rx="7" fill="#5655ce"/><path d="M72 20l6-14 8 14-7-4z" fill="#fff"/>
+        <rect x="99" width="27" height="27" rx="7" fill="#4acda4"/><path d="M107 9h12m-12 5h9m-9 5h6" stroke="#fff" stroke-width="2.5"/>
+        <rect x="132" width="27" height="27" rx="7" fill="#ffb652"/><circle cx="145.5" cy="13.5" r="7" fill="#fff2c7"/>
+        <rect x="165" width="27" height="27" rx="7" fill="#1c203e"/><path d="M171 8l5 5-5 5m7 0h8" stroke="#e8f7ff" stroke-width="2" fill="none"/>
+        <rect x="198" width="27" height="27" rx="7" fill="#69a2ff"/><path d="M203 8l8 8 9-8M204 19h15" fill="none" stroke="#fff" stroke-width="2.2"/>
+      </g>
+      <path class="cursor" d="M790 237l2 29 7-8 6 11 6-3-6-11 11-1z" fill="#101c38" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <g stroke-width="4" stroke-linecap="round">
+    <path class="first" d="M64 499h340" stroke="#70eacf"/>
+    <path class="second" d="M430 499h340" stroke="#b59eff"/>
+    <path class="third" d="M796 499h340" stroke="#70eacf"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="234" y="539" class="step">① 轻点「连接 Mac」</text>
+    <text x="234" y="571" class="sub">Tap the shortcut on iPad</text>
+    <text x="600" y="539" class="step">② Mac 启动随航</text>
+    <text x="600" y="571" class="sub">Your Mac starts Sidecar</text>
+    <text x="966" y="539" class="step">③ 桌面出现在 iPad 上</text>
+    <text x="966" y="571" class="sub">Your desktop on iPad</text>
+  </g>
+</svg>

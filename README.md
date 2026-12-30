@@ -1,10 +1,90 @@
-# 随航助手 · Suihang
+# 屏渡 · DeskFerry
 
-在 iPad 主屏轻点一次快捷指令，让附近已登录的 Mac 把桌面显示到 iPad 上。适合想把 iPad 当作 Mac mini 屏幕、又不想每次都先在 Mac 上操作的人。
+![屏渡演示：轻点 iPad 上的「连接 Mac」，Mac 启动随航，桌面出现在 iPad 上。Tap the shortcut on iPad to bring up your Mac desktop.](docs/workflow.svg)
 
-**个人非商业使用** · [许可](LICENSE) · [可选触控面板](TouchPanel/README.md) · [排查问题](#排查问题)
+完成首次配对后，在 iPad 主屏轻点「连接 Mac」，就可以把 iPad 当作附近 Mac 的显示器。Mac 需要已登录并解锁。日常连接无需运行 AI 工具。
 
-| 你在做什么 | 随航助手怎么处理 |
+Tap a shortcut on your iPad to use it as a display for a nearby, unlocked Mac. Once paired, you can connect without an AI assistant.
+
+[用 AI 安装](#用-ai-安装) · [手动配对](#配对一次) · [可选触控面板](TouchPanel/README.md) · [排查问题](#排查问题) · [个人非商业使用许可](LICENSE)
+
+上图为流程示意。请先确认你的设备支持 [Apple 随航](https://support.apple.com/zh-cn/102597)。Mac 重启后仍需先登录解锁。
+
+## 用 AI 安装
+
+在 **Mac** 上打开能访问本机文件、运行终端命令的编程助手，例如 Codex。点下方代码框右上角的复制按钮，把整段提示词发给它。无需提前下载源码。
+
+请先接好实体显示器，解锁 iPad。AI 负责下载、编译和检查，你在设备上创建快捷指令、完成配对和系统确认，最后看一眼 iPad 是否显示 Mac 桌面。
+
+**隐私提醒**　检查结果可能含设备名、地址和指纹。若 AI 工具会把终端输出发到云端，请让它先在本机过滤输出，或按[手动步骤](#配对一次)操作。不要把密码、私钥或验证码发给 AI。
+
+```text
+请帮我在这台 Mac 上首次安装「屏渡 · DeskFerry」。
+我想从 iPad 主屏一键连接 Mac 随航。
+项目地址 https://github.com/nenglich717-dot/DeskFerry
+
+请在本机过滤终端输出，不把设备名、地址、密钥或完整日志传到聊天。
+1. 获取完整源码，核对已有目录的来源，保留本地修改。阅读 README 和安装脚本。
+   检查 Xcode、Swift、Python 3、系统随航和网络条件。
+   若已有接收端、配对或随航连接，先告知我，不重装、不断开、不换密钥。
+2. 在项目根目录运行 ./script/build_and_run.sh --verify。
+   确认能发现目标 iPad，找不到或遇到同名设备时先排查。
+   带我在本机确认 Mac 的局域网地址和账户短名。
+   在 iPad「快捷指令」中指导我添加「通过 SSH 运行脚本」。
+   端口 49272，认证选 Ed25519 密钥，脚本只写 connect。
+3. 指导我只把公钥存到 Mac 的 local/ipad.pub。
+   不要读取剪贴板、私钥或索取密码。说明受限局域网接收端和登录项的作用。
+   等我确认设备和安装后，把下方占位名替换为实际设备名，依次执行
+   python3 script/install.py '我的 iPad' local/ipad.pub
+   ./script/check.sh
+   不要开启系统远程登录，不要开放公网端口，也不要额外安装触控面板。
+4. 带我核对接收端主机指纹，再在 iPad 运行指令并添加到主屏幕。
+   分开报告本机检查和 iPad 实际连接结果。等我确认看到桌面才算连通。
+   若没有画面，请帮我排查。
+```
+
+<details>
+<summary><strong>Install with an AI coding assistant · English prompt</strong></summary>
+
+Open a coding assistant such as Codex on your Mac with local file and terminal access. Keep a physical display connected during setup. Copy the entire prompt below. Enter passwords and verification codes only on your devices.
+
+```text
+Help me set up DeskFerry on this Mac for the first time so I can start Sidecar
+from my iPad.
+Project https://github.com/nenglich717-dot/DeskFerry
+
+Filter terminal output locally before sharing it in chat.
+1. Get the full source. Check any existing checkout and preserve local edits.
+   Read the README and installation scripts. Check Xcode, Swift, Python 3,
+   Sidecar compatibility and the local network. If a receiver, pairing or active
+   session already exists, report it and stop before making changes.
+2. Run ./script/build_and_run.sh --verify in the project root. Confirm the
+   intended iPad is uniquely discoverable. Help me find the Mac’s LAN address
+   and short username locally. Guide me through creating a Run Script over SSH
+   shortcut on iPad with port 49272, an Ed25519 key and only connect as the
+   script.
+3. Guide me to save only the public key to local/ipad.pub on my Mac. Do not read
+   my clipboard or private keys or ask for passwords. Explain the restricted LAN
+   listener and login agent. After I confirm the target and installation, use
+   the actual device name in place of 'My iPad' and run both commands below.
+   python3 script/install.py 'My iPad' local/ipad.pub
+   ./script/check.sh
+   Leave system Remote Login, public port forwarding and the optional touch
+   panel alone.
+4. Help me check the receiver’s host fingerprint locally, run the shortcut on
+   iPad, confirm that the desktop appears and add the shortcut to the Home
+   Screen. Distinguish local checks from a working iPad connection. If there is
+   no picture, troubleshoot before declaring success. Keep device details and
+   raw logs local.
+```
+
+</details>
+
+若你使用的工具只能聊天，可以直接按下面的手动步骤操作。需要触控板和键盘时，先验证随航画面，再单独安装[随航触控](TouchPanel/README.md)。
+
+## 连接方式
+
+| 你在做什么 | 屏渡怎么处理 |
 | --- | --- |
 | 在家里无线连接 | iPad 通过局域网请求 Mac 启动 Apple 随航。 |
 | 用 USB 数据线直连 Mac | 同一个快捷指令。新建会话时，Mac 检测到 USB 上的 iPad 会优先请求有线传输。 |
@@ -26,8 +106,8 @@
 ### 1. 在 Mac 上确认能找到 iPad
 
 ```bash
-git clone https://github.com/nenglich717-dot/Suihang.git
-cd Suihang
+git clone https://github.com/nenglich717-dot/DeskFerry.git
+cd DeskFerry
 ./script/build_and_run.sh --verify
 id -un
 ipconfig getifaddr en0
@@ -97,6 +177,8 @@ python3 script/install.py '我的 iPad' local/ipad.pub
 
 ## 权限、更新与卸载
 
+屏渡沿用原有的本机程序名和存储路径。若已经装过旧版随航助手，项目更名后可继续使用原配对和快捷指令，无需重装。
+
 接收端单独启动系统 `sshd`，不修改 macOS 的「远程登录」。它在选定的本地地址监听 TCP `49272`，只接受绑定的 Ed25519 公钥和符合来源子网限制的当前账户。通过 [OpenSSH 的受限配置](https://man.openbsd.org/sshd_config) 禁止密码认证、终端和转发，强制执行只识别 `connect` 与 `disconnect` 的处理程序。持有对应私钥的人在允许的网络内能请求连接或断开，请保护密钥。
 
 - 接收端文件、主机密钥、配对记录和本地运行日志保存在 `~/Library/Application Support/Suihang/`。登录项为 `~/Library/LaunchAgents/local.suihang.ipad.plist`。
@@ -115,6 +197,6 @@ swift test
 
 ## 许可与致谢
 
-原创部分按[个人非商业使用许可](LICENSE)提供，其他用途请先取得许可。可分享本仓库链接。授权咨询可在 [Issues](https://github.com/nenglich717-dot/Suihang/issues) 中提出，请勿公开个人资料。
+原创部分按[个人非商业使用许可](LICENSE)提供，其他用途请先取得许可。可分享本仓库链接。授权咨询可在 [Issues](https://github.com/nenglich717-dot/DeskFerry/issues) 中提出，请勿公开个人资料。
 
 随航调用方式和虚拟显示器声明参考了 [Taylor Silenzio 的 sidecarctl](https://github.com/tsilenzio/sidecarctl/tree/46a4381cea3024d65eb913a2d5e6fbeb6e2e924b)，相关第三方材料保留其原有的 [MIT 许可](Licenses/sidecarctl-MIT.txt)。
