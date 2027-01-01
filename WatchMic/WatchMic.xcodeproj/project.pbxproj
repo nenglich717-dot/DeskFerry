@@ -1,0 +1,237 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		920000000000000000000001 /* WatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000001 /* WatchApp.swift */; };
+		920000000000000000000002 /* Capture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000002 /* Capture.swift */; };
+		920000000000000000000003 /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000003 /* WatchLink.swift */; };
+		920000000000000000000004 /* Wire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000004 /* Wire.swift */; };
+		920000000000000000000005 /* Vault.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000005 /* Vault.swift */; };
+		920000000000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000006 /* Assets.xcassets */; };
+		920000000000000000000009 /* BluetoothLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000009 /* BluetoothLink.swift */; };
+		920000000000000000000010 /* BLEWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000010 /* BLEWire.swift */; };
+		920000000000000000000011 /* BLEVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 910000000000000000000011 /* BLEVoice.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		910000000000000000000001 /* WatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchApp.swift; sourceTree = "<group>"; };
+		910000000000000000000002 /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
+		910000000000000000000003 /* WatchLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchLink.swift; sourceTree = "<group>"; };
+		910000000000000000000004 /* Wire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wire.swift; sourceTree = "<group>"; };
+		910000000000000000000005 /* Vault.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vault.swift; sourceTree = "<group>"; };
+		910000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		910000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		910000000000000000000008 /* WatchMic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WatchMic.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		910000000000000000000009 /* BluetoothLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothLink.swift; sourceTree = "<group>"; };
+		910000000000000000000010 /* BLEWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEWire.swift; sourceTree = "<group>"; };
+		910000000000000000000011 /* BLEVoice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEVoice.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		930000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				930000000000000000000002 /* Watch */,
+				930000000000000000000003 /* Shared */,
+				930000000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		930000000000000000000002 /* Watch */ = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000009 /* BluetoothLink.swift */,
+				910000000000000000000001 /* WatchApp.swift */,
+				910000000000000000000002 /* Capture.swift */,
+				910000000000000000000003 /* WatchLink.swift */,
+				910000000000000000000006 /* Assets.xcassets */,
+				910000000000000000000007 /* Info.plist */,
+			);
+			path = Watch;
+			sourceTree = "<group>";
+		};
+		930000000000000000000003 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				910000000000000000000010 /* BLEWire.swift */,
+				910000000000000000000011 /* BLEVoice.swift */,
+				910000000000000000000004 /* Wire.swift */,
+				910000000000000000000005 /* Vault.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		930000000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (910000000000000000000008 /* WatchMic.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		940000000000000000000001 /* WatchMic */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 960000000000000000000002;
+			buildPhases = (
+				970000000000000000000001 /* Sources */,
+				970000000000000000000002 /* Frameworks */,
+				970000000000000000000003 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = WatchMic;
+			productName = WatchMic;
+			productReference = 910000000000000000000008 /* WatchMic.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		940000000000000000000002 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					940000000000000000000001 = {CreatedOnToolsVersion = 27.3; ProvisioningStyle = Automatic; };
+				};
+			};
+			buildConfigurationList = 960000000000000000000001;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = ("zh-Hans", Base);
+			mainGroup = 930000000000000000000001;
+			productRefGroup = 930000000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (940000000000000000000001 /* WatchMic */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		970000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				920000000000000000000009 /* BluetoothLink.swift in Sources */,
+				920000000000000000000010 /* BLEWire.swift in Sources */,
+				920000000000000000000011 /* BLEVoice.swift in Sources */,
+				920000000000000000000001 /* WatchApp.swift in Sources */,
+				920000000000000000000002 /* Capture.swift in Sources */,
+				920000000000000000000003 /* WatchLink.swift in Sources */,
+				920000000000000000000004 /* Wire.swift in Sources */,
+				920000000000000000000005 /* Vault.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		970000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		970000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (920000000000000000000006 /* Assets.xcassets in Resources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		950000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = watchos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		950000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SDKROOT = watchos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		950000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.deskferry.mic.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		950000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Watch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = local.deskferry.mic.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		960000000000000000000001 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (950000000000000000000001 /* Debug */, 950000000000000000000002 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		960000000000000000000002 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (950000000000000000000003 /* Debug */, 950000000000000000000004 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 940000000000000000000002 /* Project object */;
+}

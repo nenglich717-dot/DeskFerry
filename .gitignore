@@ -42,3 +42,24 @@ id_rsa*
 paired_key
 sshd_config
 target
+
+# WatchMic local identities, audio bundles and Xcode signing outputs
+identity/
+*.x963
+SenderPublic.h
+*.driver/
+*.bundle
+*.xcarchive/
+*.xcresult/
+*.xcuserdatad/
+*.xcconfig.local
+*.p8
+*.p7b
+*.der
+*.csr
+*.keychain*
+*.wav
+*.pcm
+*.m4a
+*.caf
+*.dSYM.zip

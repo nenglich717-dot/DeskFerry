@@ -2,17 +2,80 @@
 
 ![屏渡演示：轻点 iPad 上的「连接 Mac」，Mac 启动随航，桌面出现在 iPad 上。Tap the shortcut on iPad to bring up your Mac desktop.](docs/workflow.svg)
 
-完成首次配对后，在 iPad 主屏轻点「连接 Mac」，就可以把 iPad 当作附近 Mac 的显示器。Mac 需要已登录并解锁。日常连接无需运行 AI 工具。
+在 iPad 上轻点「连接 Mac」，用随航显示附近 Mac 的桌面。没有鼠标和键盘时，从画面侧边展开触控板和中英文键盘。需要语音时，打开 Apple Watch 上的「屏渡麦克风」，等它连上 Mac，再点「开始」。
 
-Tap a shortcut on your iPad to use it as a display for a nearby, unlocked Mac. Once paired, you can connect without an AI assistant.
+Use your iPad as a Mac display, type and click from a floating panel, and send your voice from Apple Watch over Bluetooth. The microphone is a developer preview. It stays off until you tap Start on the watch.
 
-[用 AI 安装](#用-ai-安装) · [手动配对](#配对一次) · [可选触控面板](TouchPanel/README.md) · [排查问题](#排查问题) · [个人非商业使用许可](LICENSE)
+[用 AI 安装](#用-ai-安装) · [只装随航](#只装随航) · [触控键盘](TouchPanel/README.md) · [手表麦克风](WatchMic/README.md) · [排查问题](#排查问题) · [个人非商业使用许可](LICENSE)
 
-**v1.2.0** · [随航触控](TouchPanel/README.md) 的键盘加入「中/英」键。拖动四角即可缩放，收起再打开仍保留本次连接的尺寸。已配对的用户只需更新触控面板，原有快捷指令可以继续使用。
+## v1.2.0 有哪些功能
 
-上图为流程示意。请先确认你的设备支持 [Apple 随航](https://support.apple.com/zh-cn/102597)。Mac 重启后仍需先登录解锁。
+| 使用顺序 | 在哪里操作 | 安装内容 |
+| --- | --- | --- |
+| 1 · 看画面 | iPad 主屏轻点快捷指令，连接已登录解锁的 Mac。支持无线、USB 优先和无实体屏模式。 | [随航接收端和快捷指令](#配对一次) |
+| 2 · 操作桌面 | 轻点任一侧细线，展开触控板或键盘。点「中/英」切输入法，拖动四角调大小。本次连接内收起再打开仍保留尺寸。 | [随航触控 1.2](TouchPanel/README.md) |
+| 3 · 说话 | 手表点「开始」，在 Mac 上打开听写或通话功能。用完在手表点「结束」。 | [手表 App、Mac 蓝牙接收器和独立输入声卡](WatchMic/README.md) · 开发者预览 |
+
+三项可以一起用。只要显示画面时装第一项即可。已有随航配对可以沿用。图中演示第一项，日常使用无需运行 AI。
+
+**连屏不会打开手表 App。** Mac 上的麦克风接收器可以登录后自动待命。打开已配对的手表 App 后，它会自动连接 Mac，等待你亲手开麦。面板的「语音快捷键」只发右 Control，按你的输入法设置启动听写。它不能代替手表的「开始」和「结束」。
 
 ## 用 AI 安装
+
+在 Mac 上打开可以访问终端和本地文件的编程助手，复制下面整段。先准备好实体屏、iPad 和手表。没有手表时可跳过语音。AI 能协助检查、构建和排错，系统授权、签名账户、核对配对码和是否开麦由你掌握。
+
+```text
+请按我的设备部署「屏渡 · DeskFerry」v1.2.0，依次完成 iPad 随航、触控键盘和手表麦克风。
+源码 https://github.com/nenglich717-dot/DeskFerry ，检出 v1.2.0 标签。使用独立目录。
+先读 README.md、TouchPanel/README.md、WatchMic/README.md 及要执行的脚本。
+只输出脱敏结论。不要上传文件，不要向我索取密码、私钥、验证码、配对码或完整日志。
+检查硬件和系统、Xcode 与 watchOS SDK、本机 Apple Development 身份是否可用。
+发现已运行的组件，先核对版本和备份。复用现有配对，不覆盖或重启在用程序。
+先告诉我哪些模块可用。缺少某个设备只跳过对应模块。
+
+1. 先运行 swift test，按首页「只装随航」完成探测和配对。
+   已经能用的连接保持不动。首次部署时让我在 iPad 上点快捷指令确认出现桌面。
+2. 阅读触控说明，运行 ./TouchPanel/build.sh test。经我同意后在本机签名安装并指导授权。
+   在空白文档验证点击、中英切换、四角缩放、收起再打开。不要操作我正在编辑的内容。
+3. 按 WatchMic/README.md 先完成三项离线检查。使用我自己的 Xcode Team 与唯一的手表
+   Bundle ID。不要使用作者的证书或把本地配置提交到 Git。告诉我描述文件何时到期。
+   解释声卡安装、默认输入临时切换和后台待命的影响。安装驱动、重启或添加登录项前
+   分别等我确认。不要关闭系统安全保护。用这台 Mac 新生成的同一套密钥配套构建。
+4. 两端配对码只在设备上核对。先做 30 包无声测试。等我主动按「开始」再测试真实输入。
+   逐项报告桌面、触控、蓝牙、声卡、目标应用实际收音、结束后恢复及未验证项。
+   给出本机的回退步骤。不要把编译成功或设备可见当作完成。
+```
+
+<details>
+<summary><strong>Install the full setup with AI · English prompt</strong></summary>
+
+```text
+Help me set up DeskFerry v1.2.0 from https://github.com/nenglich717-dot/DeskFerry
+on my Mac. Check out tag v1.2.0 in a separate folder. Read README.md,
+TouchPanel/README.md, WatchMic/README.md and the relevant scripts first.
+Keep device IDs, names, keys, codes, logs and addresses on the device. Never
+ask for passwords or upload my build. Back up existing components and skip
+anything already working. Tell me which parts my devices support.
+
+1. Run swift test. Use the display-only instructions below for Sidecar.
+   Confirm I can see the Mac desktop on my iPad before adding controls.
+2. Run ./TouchPanel/build.sh test. Ask before installing the locally signed
+   panel or requesting control permissions. Verify clicks, Chinese/English
+   input and resizing in a blank document.
+3. Run the three offline checks in WatchMic/README.md. Use my own Xcode
+   team and a unique watch bundle ID. Explain profile expiry. Build the
+   receiver and driver together using fresh local keys. Ask separately before
+   driver installation, restarting, changing permissions or adding a login job.
+   Leave system security protections in place.
+4. Let me compare pairing codes on the devices. Verify the silent 30-packet
+   test first. Wait for me to start the watch microphone. Check actual input
+   in my chosen app and restoration after Stop. Report untested steps and
+   rollback instructions. Never assume a successful build proves live audio.
+```
+
+</details>
+
+## 只装随航
 
 在 **Mac** 上打开能访问本机文件、运行终端命令的编程助手，例如 Codex。点下方代码框右上角的复制按钮，把整段提示词发给它。无需提前下载源码。
 
@@ -23,7 +86,7 @@ Tap a shortcut on your iPad to use it as a display for a nearby, unlocked Mac. O
 ```text
 请帮我在这台 Mac 上首次安装「屏渡 · DeskFerry」。
 我想从 iPad 主屏一键连接 Mac 随航。
-项目地址 https://github.com/nenglich717-dot/DeskFerry
+项目地址 https://github.com/nenglich717-dot/DeskFerry ，请检出 v1.2.0 标签。
 
 请在本机过滤终端输出，不把设备名、地址、密钥或完整日志传到聊天。
 1. 获取完整源码，核对已有目录的来源，保留本地修改。阅读 README 和安装脚本。
@@ -39,7 +102,7 @@ Tap a shortcut on your iPad to use it as a display for a nearby, unlocked Mac. O
    等我确认设备和安装后，把下方占位名替换为实际设备名，依次执行
    python3 script/install.py '我的 iPad' local/ipad.pub
    ./script/check.sh
-   不要开启系统远程登录，不要开放公网端口，也不要额外安装触控面板。
+   不要开启系统远程登录，不要开放公网端口，也不要额外安装触控面板或手表麦克风。
 4. 带我核对接收端主机指纹，再在 iPad 运行指令并添加到主屏幕。
    分开报告本机检查和 iPad 实际连接结果。等我确认看到桌面才算连通。
    若没有画面，请帮我排查。
@@ -53,7 +116,7 @@ Open a coding assistant such as Codex on your Mac with local file and terminal a
 ```text
 Help me set up DeskFerry on this Mac for the first time so I can start Sidecar
 from my iPad.
-Project https://github.com/nenglich717-dot/DeskFerry
+Project https://github.com/nenglich717-dot/DeskFerry (tag v1.2.0)
 
 Filter terminal output locally before sharing it in chat.
 1. Get the full source. Check any existing checkout and preserve local edits.
@@ -72,7 +135,7 @@ Filter terminal output locally before sharing it in chat.
    python3 script/install.py 'My iPad' local/ipad.pub
    ./script/check.sh
    Leave system Remote Login, public port forwarding and the optional touch
-   panel alone.
+   panel and watch microphone alone.
 4. Help me check the receiver’s host fingerprint locally, run the shortcut on
    iPad, confirm that the desktop appears and add the shortcut to the Home
    Screen. Distinguish local checks from a working iPad connection. If there is
@@ -108,7 +171,7 @@ Filter terminal output locally before sharing it in chat.
 ### 1. 在 Mac 上确认能找到 iPad
 
 ```bash
-git clone https://github.com/nenglich717-dot/DeskFerry.git
+git clone --branch v1.2.0 https://github.com/nenglich717-dot/DeskFerry.git
 cd DeskFerry
 ./script/build_and_run.sh --verify
 id -un
@@ -185,7 +248,7 @@ python3 script/install.py '我的 iPad' local/ipad.pub
 
 - 接收端文件、主机密钥、配对记录和本地运行日志保存在 `~/Library/Application Support/Suihang/`。登录项为 `~/Library/LaunchAgents/local.suihang.ipad.plist`。
 - 更新、换设备、卸载前先接回实体屏并断开随航。使用同一设备和公钥更新时，重新编译并重跑安装、检查命令。安装会重启接收端。
-- 要停用接收端，执行 `python3 script/install.py --uninstall`。这会撤下登录项，把原目录保留为 `Suihang.disabled-时间戳`。**该目录仍含密钥**，请妥善保管。换设备需重新配对，重新安装后请核对新指纹。可选触控面板需单独退出和移除。
+- 要停用接收端，执行 `python3 script/install.py --uninstall`。这会撤下登录项，把原目录保留为 `Suihang.disabled-时间戳`。**该目录仍含密钥**，请妥善保管。换设备需重新配对，重新安装后请核对新指纹。可选触控面板和[手表麦克风](WatchMic/README.md#退出和移除)需单独退出和移除。
 - 提交问题时只附系统版本、复现步骤和脱敏后的报错。请勿上传快捷指令、设备名、地址、指纹、密钥、完整日志、屏幕截图或安装目录。
 
 ## 本地检查
