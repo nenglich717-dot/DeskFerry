@@ -10,6 +10,7 @@ func verifyPanel() throws {
     ]
     let shifts = [CGPoint.zero, CGPoint(x: -1476, y: 132), CGPoint(x: 383, y: -220)]
     verifyMovement(sizes: sizes, shifts: shifts)
+    verifyKeyboardSettings()
     var checked = 0
     for size in sizes {
         for origin in shifts {
@@ -169,7 +170,7 @@ func verifyPanel() throws {
             ("hub-" + side.rawValue + "-active", VoiceHub(side: side, parts: Set(Part.allCases), run: call)))
         views.append(("edge-" + side.rawValue, edge))
     }
-    for width: CGFloat in [464, 508, 510, 558, 659, 688] {
+    for width: CGFloat in [464, 508, 510, 558, 659, 688, 752, 946] {
         for shifted in [false, true] {
             views.append(
                 (
@@ -201,8 +202,19 @@ func verifyPanel() throws {
                 })
             precondition(v.tapped != nil)
         }
-        if body is Typeboard {
-            precondition(tiles.allSatisfy { $0.frame.minY >= Frames.dragStrip + 8 })
+        if let board = body as? Typeboard {
+            precondition(tiles.filter { $0.action == .language }.count == 1)
+            precondition(tiles.contains { $0.action == .key(.key(49)) })
+            precondition(tiles.allSatisfy { $0.frame.minY >= Frames.dragStrip - 0.01
+                && $0.frame.maxY <= body.bounds.height - Frames.dragStrip + 0.01 })
+            for corner in BoardCorner.allCases {
+                let zone = corner.grip(in: board.bounds)
+                precondition(tiles.allSatisfy { !$0.frame.intersects(zone) })
+                board.willSlide(from: CGPoint(x: zone.midX, y: zone.midY))
+                precondition(board.dragTarget == .resize(corner))
+            }
+            board.willSlide(from: CGPoint(x: board.bounds.midX, y: 20))
+            precondition(board.dragTarget == .keyboard)
             precondition(
                 body.gestureRecognizers.contains {
                     $0 is NSPanGestureRecognizer && $0.allowedTouchTypes.contains(.direct)
@@ -243,6 +255,25 @@ func verifyPanel() throws {
         }
     }
     precondition(!testPanel.isKeyWindow && !testPanel.isVisible)
+    let board = Typeboard(width: 752, height: .middle, shift: false, run: call)
+    testPanel.setContentSize(board.frame.size)
+    testPanel.contentView = board
+    let original = board.subviews.compactMap { $0 as? Tile }
+    let pan = board.gestureRecognizers.first!
+    for width: CGFloat in [836, 501, 464, 946, 752] {
+        let size = Frames.keyboardSize(width: width)
+        testPanel.setContentSize(size)
+        testPanel.layoutIfNeeded()
+        precondition(board.bounds.size == size && board.gestureRecognizers.first === pan)
+        let reference = Typeboard(width: width, height: .middle, shift: false, run: call)
+        for (key, expected) in zip(original, reference.subviews) {
+            precondition(key.frame == expected.frame)
+            let center = CGPoint(x: key.frame.midX, y: key.frame.midY)
+            precondition(board.hitTest(board.convert(center, to: board.superview)) === key)
+        }
+    }
+    precondition(actions.count > 0 && !testPanel.isVisible)
+    print("OK · 缩放窗口时保留手势和按键，所有触点与新位置一致。")
     print("OK · 可触摸范围、按键防重叠、非激活和透底检查，\(actions.count)个离线操作。")
     fflush(stdout)
     let text = NSTextView(frame: NSRect(x: 0, y: 0, width: 360, height: 96))
@@ -372,4 +403,101 @@ private func verifyMovement(sizes: [CGSize], shifts: [CGPoint]) {
         }
     }
     print("OK · \(cases) 组边缘移动、键盘拖放、移到边界、换侧、防遮挡和拖动取消。")
+}
+
+func verifyKeyboardSettings() {
+    typealias K = KeyboardLanguage
+    let valid: [String: Any] = ["type": "standard", "parameters": [32, 49, 786432]]
+    precondition(K.standardNextSource(["enabled": true, "value": valid]))
+    precondition(!K.standardNextSource(["enabled": false, "value": valid]))
+    precondition(!K.standardNextSource(["enabled": true, "value": ["type": "standard", "parameters": [32, 49, 262144]]]))
+    precondition(!K.standardNextSource(nil))
+    let chord = K.nextSourceEvents()
+    precondition(chord.map { $0.getIntegerValueField(.keyboardEventKeycode) } == [59, 58, 49, 49, 58, 59])
+    precondition(chord.map(\.type) == [.flagsChanged, .flagsChanged, .keyDown, .keyUp, .flagsChanged, .flagsChanged])
+    let control = CGEventFlags.maskControl
+    let both: CGEventFlags = [.maskControl, .maskAlternate]
+    precondition(chord.map { $0.flags.intersection(both) } == [control, both, both, both, control, []])
+    precondition(chord.last!.flags.isEmpty)
+    let abc = K.Source(id: K.abc, language: "en")
+    let pinyin = K.Source(id: K.pinyin, language: "zh-Hans")
+    let other = K.Source(id: "third-party", language: "zh_Hans_CN")
+    let us = K.Source(id: "com.apple.keylayout.US", language: "en")
+    let sources = [other, us, pinyin, abc]
+    precondition(K.targetID(current: abc.id, sources: sources) == pinyin.id)
+    precondition(K.targetID(current: other.id, sources: sources) == pinyin.id)
+    precondition(K.targetID(current: pinyin.id, sources: sources) == abc.id)
+    precondition(K.targetID(current: us.id, sources: [us, other]) == other.id)
+    precondition(K.targetID(current: other.id, sources: [us, other]) == us.id)
+    precondition(K.targetID(current: pinyin.id, sources: [pinyin]) == nil)
+    let traditional = K.Source(id: "traditional", language: "zh-Hant")
+    precondition(K.targetID(current: abc.id, sources: [abc, traditional]) == nil)
+
+    func layout(_ state: PanelState, _ screen: CGRect) -> Frames {
+        let visible = screen.insetBy(dx: 0, dy: 40)
+        let frames = Frames(screen: screen, visible: visible, state: state)
+        let rects = frames.interactive
+        for (i, rect) in rects.enumerated() {
+            precondition(visible.contains(rect))
+            for other in rects.dropFirst(i + 1) { precondition(!rect.intersects(other)) }
+        }
+        return frames
+    }
+    let screen = CGRect(x: -1600, y: 120, width: 1600, height: 1000)
+    var initial = PanelState()
+    initial.touchEdge(.right)
+    initial.toggle(.keyboard)
+    initial.boardCenter = CGPoint(x: 0.5, y: 0.5)
+    let frames = layout(initial, screen)
+    let start = frames.pieces[.keyboard]!
+    precondition(start.width == Frames.defaultWidth)
+    for corner in BoardCorner.allCases {
+        var state = initial
+        var anchors = EdgeAnchors()
+        var drag = PanelDrag(.resize(corner), frames: frames, state: state, anchors: anchors)!
+        func resize(_ dx: CGFloat, _ dy: CGFloat) -> CGRect {
+            let delta = CGPoint(x: corner.isLeft ? -dx : dx, y: corner.isTop ? dy : -dy)
+            drag.update(delta, screen: screen, state: &state, anchors: &anchors)
+            return layout(state, screen).pieces[.keyboard]!
+        }
+        precondition(resize(10000, 10000).width == frames.boardWidths.upperBound)
+        precondition(resize(-10000, -10000).width == frames.boardWidths.lowerBound)
+        precondition(resize(0, 0) == start)
+        precondition(resize(60, 0).width > start.width && resize(0, 60).height > start.height)
+        for d: CGFloat in [72, -72] {
+            let rect = resize(d, d * Frames.rowRatio)
+            precondition(rect.width == start.width + d)
+            precondition(corner.isLeft ? rect.maxX == start.maxX : rect.minX == start.minX)
+            precondition(corner.isTop ? rect.minY == start.minY : rect.maxY == start.maxY)
+        }
+        drag.cancel(state: &state, anchors: &anchors)
+        precondition(state == initial && anchors == EdgeAnchors())
+    }
+
+    let small = CGRect(x: 83, y: -42, width: 1051, height: 686)
+    var state = initial
+    state.boardWidth = 790
+    func width() -> CGFloat { layout(state, small).pieces[.keyboard]!.width }
+    state.toggle(.keyboard)
+    precondition(!state.parts.contains(.keyboard) && state.boardWidth == 790)
+    state.toggle(.keyboard)
+    precondition(width() == 790)
+    state.touchEdge(.left)
+    precondition(width() == 790)
+    for tool: Part in [.editing, .pad] {
+        state.toggle(tool)
+        precondition(width() < 790 && state.boardWidth == 790)
+        state.toggle(tool)
+        precondition(width() == 790)
+    }
+    state.touchEdge(.left)
+    precondition(state == PanelState(boardWidth: 790))
+    state.touchEdge(.right)
+    state.toggle(.keyboard)
+    precondition(width() == 790)
+    state = PanelState()
+    state.touchEdge(.right)
+    state.toggle(.keyboard)
+    precondition(width() == Frames.defaultWidth)
+    print("OK · 四角缩放、反向与取消、边界避让、会话内尺寸恢复和中英文输入法选择。")
 }

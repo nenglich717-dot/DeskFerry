@@ -72,6 +72,124 @@ struct SidecarScreen {
     }
 }
 
+// Select the input *mode*, not the underlying keyboard layout (often ABC
+// even while composing Chinese). Do not register or change any input sources.
+struct KeyboardLanguage {
+    static let abc = "com.apple.keylayout.ABC"
+    static let pinyin = "com.apple.inputmethod.SCIM.ITABC"
+    private static let us = "com.apple.keylayout.US"
+
+    struct Source {
+        let id: String
+        let language: String
+
+        var simplified: Bool {
+            let tag = language.lowercased().replacingOccurrences(of: "_", with: "-")
+            return tag == "zh-hans" || tag.hasPrefix("zh-hans-") || tag == "zh-cn" || tag == "zh-sg"
+        }
+    }
+
+    // Treat a third mode (e.g. an IME with its own internal English switch)
+    // as unknown. The first tap goes directly to the preferred Chinese mode.
+    static func targetID(current: String, sources: [Source]) -> String? {
+        let english = sources.first { $0.id == abc } ?? sources.first { $0.id == us }
+        let chinese = sources.first { $0.id == pinyin } ?? sources.first { $0.simplified }
+        guard let english, let chinese else { return nil }
+        return current == chinese.id ? english.id : chinese.id
+    }
+
+    private static func property<T>(_ source: TISInputSource, _ key: CFString) -> T? {
+        guard let raw = TISGetInputSourceProperty(source, key) else { return nil }
+        return Unmanaged<AnyObject>.fromOpaque(raw).takeUnretainedValue() as? T
+    }
+
+    static func currentID() -> String? {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return nil }
+        return property(source, kTISPropertyInputSourceID)
+    }
+
+    // The Mac can report a successful TIS change while the foreground editor
+    // still uses Latin input. Use the system's next-source command so that the
+    // editor participates. Never send an unknown or reassigned shortcut.
+    static func standardNextSource(_ entry: [String: Any]?) -> Bool {
+        guard entry?["enabled"] as? Bool == true, let value = entry?["value"] as? [String: Any],
+              value["type"] as? String == "standard",
+              let params = value["parameters"] as? [Int] else { return false }
+        return params == [32, 49, Int(CGEventFlags.maskControl.rawValue | CGEventFlags.maskAlternate.rawValue)]
+    }
+    // Prepare the entire chord before posting any part of it. Left Control
+    // and left Option only. The right Control voice binding stays untouched.
+    static func nextSourceEvents() -> [CGEvent] {
+        guard let (ctrl, releaseCtrl) = Stroke.key(59).pair(),
+              let (option, releaseOption) = Stroke.key(58).pair(),
+              let (down, up) = Stroke.key(49).pair() else { return [] }
+        let leftControl = CGEventFlags(rawValue: CGEventFlags.maskControl.rawValue | 0x01)
+        let both = CGEventFlags(rawValue: leftControl.rawValue | CGEventFlags.maskAlternate.rawValue | 0x20)
+        for event in [ctrl, option, releaseOption, releaseCtrl] { event.type = .flagsChanged }
+        ctrl.flags = leftControl
+        option.flags = both
+        down.flags = both
+        up.flags = both
+        releaseOption.flags = leftControl
+        releaseCtrl.flags = []
+        return [ctrl, option, down, up, releaseOption, releaseCtrl]
+    }
+    static func toggle(allow: @escaping () -> Bool, finish: @escaping (String) -> Void) {
+        guard let current = currentID() else { return finish("无法读取当前输入法") }
+        let filter: [String: Any] = [
+            kTISPropertyInputSourceCategory as String: kTISCategoryKeyboardInputSource as String,
+            kTISPropertyInputSourceIsSelectCapable as String: true,
+        ]
+        guard let enabled = TISCreateInputSourceList(filter as CFDictionary, false)?.takeRetainedValue()
+            as? [TISInputSource], !enabled.isEmpty
+        else { return finish("无法读取可用输入法") }
+        let sources = enabled.compactMap { source -> Source? in
+            guard let id: String = property(source, kTISPropertyInputSourceID) else { return nil }
+            let languages: [String]? = property(source, kTISPropertyInputSourceLanguages)
+            return Source(id: id, language: languages?.first ?? "")
+        }
+        guard let target = targetID(current: current, sources: sources) else {
+            return finish(sources.contains { $0.id == abc || $0.id == us } ? "请先添加简体拼音" : "请先添加 ABC 键盘")
+        }
+        guard let source = enabled.first(where: { property($0, kTISPropertyInputSourceID) == target })
+        else { return finish("目标输入法不可用") }
+        let label: String
+        switch target {
+        case pinyin: label = "简体拼音"
+        case abc: label = "英文 ABC"
+        case us: label = "英文 US"
+        default: label = property(source, kTISPropertyLocalizedName) ?? "简体中文"
+        }
+        let domain = UserDefaults.standard.persistentDomain(forName: "com.apple.symbolichotkeys")
+        let shortcuts = domain?["AppleSymbolicHotKeys"] as? [String: Any]
+        guard standardNextSource(shortcuts?["61"] as? [String: Any]) else {
+            return finish("请检查系统的「选择下一个输入法」快捷键")
+        }
+        let candidates = Set(sources.map(\.id))
+        var visited: Set<String> = []
+        func advance(_ from: String) {
+            guard allow(), candidates.contains(from), visited.count < 4, visited.insert(from).inserted,
+                  currentID() == from else {
+                return finish("切换中止，请重试")
+            }
+            let chord = nextSourceEvents()
+            guard !chord.isEmpty else { return finish("无法生成切换按键") }
+            for event in chord { event.post(tap: .cghidEventTap) }
+            func check(_ remaining: Int) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    guard allow(), let now = currentID() else { return finish("切换已取消") }
+                    if now == target { return finish("已切换到\(label)") }
+                    if now != from { return advance(now) }
+                    if remaining > 0 { return check(remaining - 1) }
+                    finish("未确认切换到\(label)")
+                }
+            }
+            check(7)
+        }
+        advance(current)
+    }
+}
+
 enum Stroke: Equatable {
     case key(UInt16, shift: Bool = false)
     case voice

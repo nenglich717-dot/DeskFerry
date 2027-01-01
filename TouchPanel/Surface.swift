@@ -3,7 +3,7 @@ import AppKit
 enum Op: Equatable {
     case edge(Side)
     case toggle(Part)
-    case stop, shift, moveBoard
+    case stop, shift, language, moveBoard
     case key(Stroke)
     case click(TapKind)
 }
@@ -160,6 +160,7 @@ class TouchView: NSView {
         }
         tapped?()
     }
+    func willSlide(from point: CGPoint) {}
     @objc private func onPan(_ g: NSPanGestureRecognizer) {
         blockedUntil = ProcessInfo.processInfo.systemUptime + 0.08
         let translation = g.translation(in: self)
@@ -171,6 +172,8 @@ class TouchView: NSView {
         // finger in desktop coordinates instead of adding window motion twice.
         let absolute = window.convertPoint(toScreen: g.location(in: nil))
         if g.state == .began {
+            let local = g.location(in: self)
+            willSlide(from: CGPoint(x: local.x - translation.x, y: local.y - translation.y))
             dragOrigin = CGPoint(x: absolute.x - translation.x, y: absolute.y + translation.y)
             dragOffset = .zero
         }
@@ -330,7 +333,10 @@ final class Tile: TouchView {
         let ink = bright ? NSColor.white : style == .soft ? Skin.color(0x073F9F) : Skin.ink
         Skin.shadow(bright) {
             if glyph.isEmpty {
-                Skin.label(title, bounds, style == .letter ? 20 : 15, ink, .medium)
+                let scale = superview is Typeboard ? min(1.4, max(0.9, bounds.height / 48)) : 1
+                let size = action == .language ? min(16 * scale, (bounds.width - 5) / 2.5)
+                    : (style == .letter ? 20 : 15) * scale
+                Skin.label(title, bounds, size, ink, .medium)
             } else if title.isEmpty {
                 Skin.symbol(glyph, in: bounds, size: style == .letter ? 17 : 19, color: ink, weight: .semibold)
             } else {

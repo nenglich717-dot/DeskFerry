@@ -8,13 +8,16 @@ struct PanelDrag {
     let start: CGPoint
     let startingAnchors: EdgeAnchors
     let startingBoard: CGPoint?
+    let startingWidth: CGFloat?
+    let startingSize: CGSize
+    let widths: ClosedRange<CGFloat>
     private(set) var axis: Axis = .undecided
     init?(_ target: MovingPart, frames: Frames, state: PanelState, anchors: EdgeAnchors) {
         let frame: CGRect?
         self.target = target
         switch target {
         case .edge(let side): frame = frames.edges[side]
-        case .keyboard:
+        case .keyboard, .resize:
             frame = frames.pieces[.keyboard]
             axis = .free
         }
@@ -22,6 +25,9 @@ struct PanelDrag {
         start = CGPoint(x: frame.midX, y: frame.midY)
         startingAnchors = anchors
         startingBoard = state.boardCenter
+        startingWidth = state.boardWidth
+        startingSize = frame.size
+        widths = frames.boardWidths
     }
     mutating func update(_ delta: CGPoint, screen: CGRect, state: inout PanelState, anchors: inout EdgeAnchors)
     {
@@ -33,6 +39,19 @@ struct PanelDrag {
         switch (target, axis) {
         case (.edge(let side), .vertical): anchors[side] = unit.y
         case (.keyboard, .free): state.boardCenter = unit
+        case (.resize(let corner), .free):
+            // Project onto the outward diagonal in screen (y-up) coordinates.
+            // Always use the gesture's initial frame, even after hitting a limit.
+            let x: CGFloat = corner.isLeft ? -1 : 1
+            let y: CGFloat = corner.isTop ? 1 : -1
+            let ratio = Frames.rowRatio
+            let distance = (x * delta.x + ratio * y * delta.y) / (1 + ratio * ratio)
+            let width = Layout.clamp((startingSize.width + distance).rounded(), widths.lowerBound, widths.upperBound)
+            let size = Frames.keyboardSize(width: width)
+            state.boardWidth = width
+            let center = CGPoint(x: start.x + x * (size.width - startingSize.width) / 2,
+                                 y: start.y + y * (size.height - startingSize.height) / 2)
+            state.boardCenter = Layout.fraction(center, of: screen)
         default: break
         }
     }
@@ -45,6 +64,7 @@ struct PanelDrag {
     func cancel(state: inout PanelState, anchors: inout EdgeAnchors) {
         anchors = startingAnchors
         state.boardCenter = startingBoard
+        state.boardWidth = startingWidth
     }
 }
 

@@ -35,6 +35,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
     private var report = ""
     private var generation = 0
     private var notificationToken = 0
+    private var switchingLanguage = false
     private var all: [FloatingPanel] { [hub, sight, note] + Array(edgeWindows.values) + Array(tools.values) }
 
     // Transient UI readiness only. No event data, pointer locations, keystrokes or audio.
@@ -110,6 +111,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
         }
         guard let next else { return }
         if change == .attach {
+            drag = nil
             state = PanelState()
             pointer.target = nil
         }
@@ -131,6 +133,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
     private func suspend(reset: Bool) {
         suspended = true
         generation += 1
+        drag?.cancel(state: &state, anchors: &anchors)
         drag = nil
         events.release()
         pointer.target = nil
@@ -166,6 +169,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
     private func render(from last: PanelState? = nil) {
         guard let link, link.available, !suspended else { return }
         let screen = link.screen.frame
+        drag?.cancel(state: &state, anchors: &anchors)
         drag = nil
         let f = Frames(screen: screen, visible: area, state: state, anchors: anchors)
         frames = f
@@ -224,9 +228,9 @@ final class PanelController: NSObject, NSApplicationDelegate {
             case .keyboard:
                 let board = Typeboard(
                     width: r.width, height: state.boardHeight, shift: state.shifted, run: issue)
-                board.sliding = { [weak self] phase, delta in
-                    guard let self, token == self.generation else { return }
-                    self.move(.keyboard, phase, delta)
+                board.sliding = { [weak self, weak board] phase, delta in
+                    guard let self, let board, token == self.generation else { return }
+                    self.move(board.dragTarget, phase, delta)
                 }
                 surface = board
                 if entering { start.x = offset }
@@ -270,8 +274,12 @@ final class PanelController: NSObject, NSApplicationDelegate {
         }
         let next = Frames(screen: f.screen, visible: area, state: state, anchors: anchors)
         func place(_ window: FloatingPanel?, _ frame: CGRect?) {
-            guard let window, let frame, window.isVisible, window.frame.origin != frame.origin else { return }
-            window.setFrameOrigin(frame.origin)
+            guard let window, let frame, window.isVisible, window.frame != frame else { return }
+            if window.frame.size != frame.size {
+                window.setFrame(frame, display: true)
+            } else {
+                window.setFrameOrigin(frame.origin)
+            }
         }
         for s in Side.allCases { place(edgeWindows[s], next.edges[s]) }
         place(hub, next.hub)
@@ -284,7 +292,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
                 anchors[side] = Layout.fraction(CGPoint(x: r.midX, y: r.midY), of: next.screen).y
                 anchors.save(side, in: .standard)
             }
-        case .keyboard:
+        case .keyboard, .resize:
             if let r = next.pieces[.keyboard] {
                 state.boardCenter = Layout.fraction(CGPoint(x: r.midX, y: r.midY), of: next.screen)
             }
@@ -311,7 +319,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func permitted(requestIfMissing: Bool = true) -> Bool {
+    private func permitted(requestIfMissing: Bool = true, language: Bool = false) -> Bool {
         guard let l = link, !suspended, l.available, hub.isVisible,
             CGDisplayMirrorsDisplay(l.padID) == (l.padID == l.sourceID ? 0 : l.sourceID)
         else { return false }
@@ -324,7 +332,11 @@ final class PanelController: NSObject, NSApplicationDelegate {
             return false
         }
         let live = CGEventSource.flagsState(.combinedSessionState)
-        guard live.intersection([.maskCommand, .maskAlternate, .maskControl]).isEmpty else {
+        let modifiers = live.intersection([.maskCommand, .maskAlternate, .maskControl, .maskShift])
+        // A synthetic Ctrl+Option with no device-side flags can outlive a
+        // previous switch. Only that same chord may complete its release.
+        if language, modifiers == [.maskAlternate, .maskControl], live.rawValue & 0xff == 0 { return true }
+        guard modifiers.subtracting(language ? [] : [.maskShift]).isEmpty else {
             message("请先松开键盘修饰键")
             return false
         }
@@ -337,6 +349,25 @@ final class PanelController: NSObject, NSApplicationDelegate {
         case .edge(let side): state.touchEdge(side)
         case .toggle(let part): state.toggle(part)
         case .shift: state.shifted.toggle()
+        case .language:
+            guard !switchingLanguage, state.parts.contains(.keyboard), permitted(language: true),
+                let editor = NSWorkspace.shared.frontmostApplication else { return }
+            if state.shifted {
+                state.shifted = false
+                render(from: last)
+            }
+            switchingLanguage = true
+            let token = generation
+            KeyboardLanguage.toggle(allow: { [weak self] in
+                guard let self, self.generation == token, self.drag == nil, !editor.isTerminated,
+                    NSWorkspace.shared.frontmostApplication == editor else { return false }
+                return self.permitted(requestIfMissing: false, language: true)
+            }, finish: { [weak self] result in
+                guard let self else { return }
+                self.switchingLanguage = false
+                if self.generation == token { self.message(result) }
+            })
+            return
         case .moveBoard:
             state.boardCenter = nil
             state.boardHeight = state.boardHeight == .top ? .bottom : .top
@@ -344,7 +375,7 @@ final class PanelController: NSObject, NSApplicationDelegate {
             NSApp.terminate(nil)
             return
         case .key(let value):
-            guard permitted() else { return }
+            guard !switchingLanguage, permitted() else { return }
             events.stroke(value)
             if state.shifted, case .key(_, true) = value { state.shifted = false } else { return }
         case .click(let kind):

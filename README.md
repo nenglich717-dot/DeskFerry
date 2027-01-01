@@ -8,6 +8,8 @@ Tap a shortcut on your iPad to use it as a display for a nearby, unlocked Mac. O
 
 [用 AI 安装](#用-ai-安装) · [手动配对](#配对一次) · [可选触控面板](TouchPanel/README.md) · [排查问题](#排查问题) · [个人非商业使用许可](LICENSE)
 
+**v1.2.0** · [随航触控](TouchPanel/README.md) 的键盘加入「中/英」键。拖动四角即可缩放，收起再打开仍保留本次连接的尺寸。已配对的用户只需更新触控面板，原有快捷指令可以继续使用。
+
 上图为流程示意。请先确认你的设备支持 [Apple 随航](https://support.apple.com/zh-cn/102597)。Mac 重启后仍需先登录解锁。
 
 ## 用 AI 安装
@@ -89,7 +91,7 @@ Filter terminal output locally before sharing it in chat.
 | 在家里无线连接 | iPad 通过局域网请求 Mac 启动 Apple 随航。 |
 | 用 USB 数据线直连 Mac | 同一个快捷指令。新建会话时，Mac 检测到 USB 上的 iPad 会优先请求有线传输。 |
 | Mac 没接实体显示器 | 按需创建临时虚拟屏并尝试镜像到 iPad。会话结束后释放。 |
-| 手边没有键盘、鼠标 | 可选装 Mac 端触控面板，在随航画面上展开触控板、左右键和键盘。 |
+| 手边没有键盘、鼠标 | 可选装 Mac 端触控面板，在随航画面上展开触控板、左右键和可缩放的中英文键盘。 |
 
 **先分清两条连接。** 快捷指令始终通过局域网给 Mac 发送指令。屏幕画面由系统随航传输，可以走 Wi‑Fi 或 USB。插普通充电头时仍然可以无线连接。用数据线直连 Mac 也要让快捷指令能访问 Mac 的局域网地址。
 

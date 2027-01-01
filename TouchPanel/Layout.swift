@@ -7,6 +7,21 @@ enum TapKind { case single, secondary, double }
 enum MovingPart: Equatable {
     case edge(Side)
     case keyboard
+    case resize(BoardCorner)
+}
+
+enum BoardCorner: CaseIterable {
+    case topLeft, topRight, bottomLeft, bottomRight
+    var isLeft: Bool { self == .topLeft || self == .bottomLeft }
+    var isTop: Bool { self == .topLeft || self == .topRight }
+
+    // Local view coordinates are flipped. These hit zones sit outside the rows.
+    func grip(in bounds: CGRect) -> CGRect {
+        let w: CGFloat = 54
+        let h = Frames.dragStrip
+        return CGRect(x: isLeft ? bounds.minX : bounds.maxX - w,
+                      y: isTop ? bounds.minY : bounds.maxY - h, width: w, height: h)
+    }
 }
 
 /// Fractions of the screen height in AppKit coordinates. Persist just these
@@ -40,11 +55,13 @@ struct PanelState: Equatable {
     private(set) var parts = Set<Part>()
     var boardHeight: BoardHeight = .middle
     var boardCenter: CGPoint?
+    // The user's preferred width belongs to this attachment, never UserDefaults.
+    var boardWidth: CGFloat?
     var shifted = false
 
     mutating func touchEdge(_ target: Side) {
         if side == target {
-            self = PanelState()
+            self = PanelState(boardWidth: boardWidth)
         } else {
             if side != nil, let p = boardCenter { boardCenter = CGPoint(x: 1 - p.x, y: p.y) }
             side = target
@@ -73,12 +90,17 @@ struct Frames {
     static let voice = CGSize(width: 128, height: 58)
     static let tab: CGFloat = 40
     static let centerSize = CGSize(width: voice.width + tab, height: voice.height + 2 * tab)
-    static let maxBoard: CGFloat = 688
+    private(set) var boardWidths: ClosedRange<CGFloat> = 0...0
+    static let defaultWidth: CGFloat = 752
     static let padFooter: CGFloat = 53
     static let padSize = CGSize(width: 282, height: 136 + padFooter)
     static let editSize = CGSize(width: 246, height: 126)
-    static let dragStrip: CGFloat = 32
-    static let boardHeight: CGFloat = 282 + dragStrip
+    static let dragStrip: CGFloat = 40
+    static let rowRatio: CGFloat = 266 / 688
+    static func keyboardSize(width: CGFloat) -> CGSize {
+        // At narrow widths retain five 40 pt rows and four 5 pt gaps.
+        CGSize(width: width, height: 2 * dragStrip + max(220, (width * rowRatio).rounded()))
+    }
 
     /// Every visible region has its own window. A click in the gap between two
     /// expanded sections must still reach the underlying Mac desktop.
@@ -132,18 +154,19 @@ struct Frames {
             span = max(span, Self.editSize.width)
         }
         if state.parts.contains(.keyboard) {
-            let h = Self.boardHeight
+            let room = floor(screen.width - 2 * edge - span - gap - 3)
+            let limit = max(1, min(room, floor((safe.height - 2 * Self.dragStrip) / Self.rowRatio)))
+            let minimum = min(464, limit)
+            boardWidths = minimum...limit
+            let preferred = state.boardWidth ?? min(Self.defaultWidth, room - 48)
+            let size = Self.keyboardSize(width: Layout.clamp(preferred, minimum, limit))
+            let h = size.height
             let y: CGFloat
             switch state.boardHeight {
             case .top: y = visible.maxY - h - 6
             case .bottom: y = visible.minY + 6
             case .middle: y = screen.midY - h / 2
             }
-            let room = floor(screen.width - 2 * edge - span - gap - 3)
-            // Leave lateral drag space on compact screens too, while keeping
-            // a 40 pt target for each letter on the paired iPad.
-            let reserved = max(0, min(48, room - 464))
-            let size = CGSize(width: max(1, min(Self.maxBoard, room - reserved)), height: h)
             let home = rect(size, y, inward: span + gap)
             var desired = home
             if let center = state.boardCenter {
