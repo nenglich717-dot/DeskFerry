@@ -27,7 +27,11 @@ final class WatchLink: ObservableObject {
     private var pairing: Task<Void, Never>?
     private var sender: Task<Void, Never>?
     private var run: UUID?
-    private var inbox: [(time: Date, data: Data)] = []
+    // The same user-initiated recording can span several radio connections.
+    // An ACK from an earlier connection must not make the new one look live.
+    private var radioGeneration: UInt = 0
+    private var acceptAudioSince: TimeInterval = 0
+    private var inbox: [(created: TimeInterval, data: Data)] = []
 
     private let savePair: (SavedPair) throws -> Void
     private let deletePair: () throws -> Void
@@ -51,11 +55,7 @@ final class WatchLink: ObservableObject {
             guard let self, self.isBluetooth, !self.online else { return }
             self.status = message
         }
-        radio.onDisconnect = { [weak self] in
-            guard let self, self.standbyReady, self.run == nil else { return }
-            self.cancelStandby()
-            self.prepareStandby()
-        }
+        radio.onDisconnect = { [weak self] in self?.bluetoothDisconnected() }
         self.bluetoothPost = { [radio] path, body in try await radio.post(path, body) }
         #endif
     }
@@ -69,12 +69,32 @@ final class WatchLink: ObservableObject {
     // audio is allowed until a foreground tap starts MicCapture.
     func setForeground(_ active: Bool) {
         foreground = active
+        #if os(watchOS)
+        radio.setForeground(active)
+        #endif
         if active {
             prepareStandby()
         } else {
             cancelStandby()
             releaseIdleRadio()
         }
+    }
+
+    func bluetoothDisconnected() {
+        if run != nil {
+            radioGeneration &+= 1
+            markReconnecting()
+        } else if standbyReady {
+            cancelStandby()
+            prepareStandby()
+        }
+    }
+
+    private func markReconnecting() {
+        online = false
+        status = "正在重连…"
+        acceptAudioSince = .infinity
+        inbox.removeAll()
     }
 
     private func releaseIdleRadio() {
@@ -118,7 +138,9 @@ final class WatchLink: ObservableObject {
                        [.denied, .disabled, .unsupported].contains(reason) {
                         self.standbyMessage = reason.rawValue
                     }
-                    self.radio.stop()
+                    // The radio owns its retries. A failed authentication may be
+                    // the wrong peer; never cache it as the paired receiver.
+                    if !(error is BluetoothLink.Failure) { self.radio.stop() }
                     #endif
                     interval = retry
                     retry = min(8, retry * 2)
@@ -143,10 +165,27 @@ final class WatchLink: ObservableObject {
     private func rpc(_ f: Wire.Frame, host: String, keys: Wire.Keys) async throws -> Wire.Frame {
         var outgoing = f
         if let pcm = f.pcm { outgoing.pcm = try BLEVoice.pack(pcm) }
-        let reply = try await post("stream", keys.seal(outgoing, from: .watch), host: host)
+        let body = try keys.seal(outgoing, from: .watch)
+        let reply: Data
+        #if os(watchOS)
+        let generation = radioGeneration
+        if f.kind == .stop {
+            reply = try await radio.postStopIfConnected(body)
+        } else if f.kind == .sound || f.kind == .probe {
+            guard host == BLEWire.host else { throw MicError.offline }
+            reply = try await radio.post("stream", body, fast: true)
+        } else {
+            reply = try await post("stream", body, host: host)
+        }
+        #else
+        reply = try await post("stream", body, host: host)
+        #endif
         let decoded = try keys.read(reply, from: .mac)
         guard decoded.id == f.id, decoded.index == f.index,
               decoded.kind == .ack || decoded.kind == .retry else { throw MicError.invalid }
+        #if os(watchOS)
+        if !Task.isCancelled, generation == radioGeneration { radio.authenticated() }
+        #endif
         return decoded
     }
     func pair(host: String) {
@@ -209,7 +248,7 @@ final class WatchLink: ObservableObject {
         pairing = nil
         code = nil
         #if os(watchOS)
-        radio.stop()
+        radio.forget()
         #endif
         do { try deletePair() } catch { status = MicError.keychain.rawValue; return }
         keys = nil
@@ -270,21 +309,35 @@ final class WatchLink: ObservableObject {
         let host = address
         status = "正在接通…"
         online = false
+        acceptAudioSince = 0
         inbox.removeAll()
         sender = Task { [weak self] in
             guard let self else { return }
             var token: UUID?
             var seq: UInt64 = 0
-            var backoff = 200
+            var backoff = 0
+            var generation = radioGeneration
             while !Task.isCancelled && run == id {
+                if generation != radioGeneration {
+                    generation = radioGeneration
+                    token = nil
+                }
                 do {
                     if token == nil {
                         let response = try await rpc(Wire.Frame(kind: .open, id: id), host: host, keys: keys)
+                        guard run == id, !Task.isCancelled else { return }
+                        guard generation == radioGeneration else { throw MicError.expired }
                         guard response.kind == .ack, let issued = response.stream else { throw MicError.invalid }
+                        // Preserve the initial syllable only on the first open. Never
+                        // replay speech that accumulated during a failed connection.
+                        if acceptAudioSince == .infinity {
+                            acceptAudioSince = ProcessInfo.processInfo.systemUptime
+                        }
                         token = issued
                         continue
                     }
-                    inbox.removeAll { Date().timeIntervalSince($0.time) > 0.46 }
+                    let now = ProcessInfo.processInfo.systemUptime
+                    inbox.removeAll { now - $0.created > 0.46 }
                     guard !inbox.isEmpty else {
                         try await Task.sleep(for: .milliseconds(10))
                         continue
@@ -292,28 +345,43 @@ final class WatchLink: ObservableObject {
                     let chunk = inbox.removeFirst()
                     seq += 1
                     let f = Wire.Frame(kind: .sound, id: id, stream: token, index: seq,
-                                       timestamp: chunk.time.timeIntervalSince1970, pcm: chunk.data)
+                                       timestamp: Date().timeIntervalSince1970 - (now - chunk.created), pcm: chunk.data)
+                    let started = ProcessInfo.processInfo.systemUptime
                     let response = try await rpc(f, host: host, keys: keys)
                     guard run == id, !Task.isCancelled else { return }
-                    guard response.kind == .ack, response.stream == token else { throw MicError.expired }
-                    backoff = 200
-                    if !online { online = true; status = "已接通" }
+                    guard generation == radioGeneration,
+                          ProcessInfo.processInfo.systemUptime - started < Wire.silenceAfter,
+                          response.kind == .ack, response.stream == token else { throw MicError.expired }
+                    backoff = 0
+                    if !online {
+                        online = true
+                        status = "已接通"
+                        #if os(watchOS)
+                        MicTrace.note("Mac 已确认语音流")
+                        #endif
+                    }
                 } catch {
                     guard run == id, !Task.isCancelled else { return }
-                    online = false
-                    status = "正在重连…"
+                    #if os(watchOS)
+                    if backoff == 0 { MicTrace.note("语音回执异常，重新接通") }
+                    #endif
+                    markReconnecting()
                     token = nil
-                    inbox.removeAll()
-                    try? await Task.sleep(for: .milliseconds(backoff))
-                    backoff = min(backoff * 2, 3000)
+                    // Reopen on the existing transport immediately once. Repeated
+                    // failures back off until a real sound frame is acknowledged.
+                    if backoff > 0 {
+                        do { try await Task.sleep(for: .milliseconds(backoff)) } catch { return }
+                    }
+                    backoff = backoff == 0 ? 120 : min(backoff * 2, 3000)
                 }
             }
         }
     }
-    func send(_ pcm: Data) {
-        guard run != nil, (2...6400).contains(pcm.count), pcm.count.isMultiple(of: 2) else { return }
+    func send(_ pcm: Data, capturedAt: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+        guard run != nil, capturedAt >= acceptAudioSince,
+              (2...6400).contains(pcm.count), pcm.count.isMultiple(of: 2) else { return }
         if inbox.count >= 3 { inbox.removeFirst() }
-        inbox.append((Date(), pcm))
+        inbox.append((capturedAt, pcm))
     }
     func stop() {
         let old = run

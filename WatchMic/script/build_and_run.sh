@@ -16,6 +16,10 @@ case "${1:-test}" in
         "$out/test-voice"
         xcrun swiftc -parse-as-library -warnings-as-errors -swift-version 5 Shared/*.swift Mac/MicSession.swift Watch/WatchLink.swift Tests/BLEFlow.swift -o "$out/test-ble"
         "$out/test-ble"
+        xcrun swiftc -D RADIO_TEST -parse-as-library -warnings-as-errors -swift-version 5 Shared/Wire.swift Shared/BLEWire.swift Watch/BluetoothLink.swift Tests/RadioRecoveryTests.swift -o "$out/test-radio"
+        "$out/test-radio"
+        xcrun swiftc -D PULL_RECEIVER_TEST -parse-as-library -warnings-as-errors -swift-version 5 Shared/Wire.swift Shared/BLEWire.swift Mac/BluetoothReceiver.swift Tests/PullReceiverTests.swift -o "$out/test-pull-receiver"
+        "$out/test-pull-receiver"
         xcrun --sdk watchos swiftc -target arm64_32-apple-watchos10.0 -sdk "$(xcrun --sdk watchos --show-sdk-path)" -swift-version 5 -parse-as-library -warnings-as-errors -typecheck Shared/*.swift Watch/*.swift
         ;;
     watch)

@@ -8,7 +8,11 @@ Use your iPad as a Mac display, type and click from a floating panel, and send y
 
 [用 AI 安装](#用-ai-安装) · [只装随航](#只装随航) · [触控键盘](TouchPanel/README.md) · [手表麦克风](WatchMic/README.md) · [排查问题](#排查问题) · [个人非商业使用许可](LICENSE)
 
-## v1.2.0 有哪些功能
+**v1.2.1 · 手表麦克风补丁**　改善放下手腕后反复断连和重连后断声的问题。已经安装上一版的用户只需[一起更新手表 App 和 Mac 麦克风接收器](WatchMic/README.md#更新已有的麦克风)。原声卡、随航和触控无需重装。
+
+**Upgrading the microphone?** Update the watch app and the Mac receiver together. Keep the installed audio driver, its original sender key and the existing pairing. [Upgrade with AI](#upgrade-with-ai).
+
+## v1.2.1 有哪些功能
 
 | 使用顺序 | 在哪里操作 | 安装内容 |
 | --- | --- | --- |
@@ -22,11 +26,43 @@ Use your iPad as a Mac display, type and click from a floating panel, and send y
 
 ## 用 AI 安装
 
+已有麦克风的用户请复制下面的升级提示词。首次部署请跳到[整套安装](#整套安装)。
+
+### 只升级麦克风
+
+```text
+请在独立目录检出 https://github.com/nenglich717-dot/DeskFerry 的 v1.2.1 标签。
+先读 WatchMic/README.md 的「更新已有的麦克风」和相关脚本，核对已安装版本并备份。
+只更新手表 App 到构建 11 和 Mac 麦克风接收器到构建 8。用我的原签名团队和应用标识。
+先通过三项离线检查。确认原接收器旁的 identity 可用，保留它和钥匙串配对。
+先等我结束通话、关闭手表麦克风并同意短暂停机，再切换程序。
+不重装驱动，不覆盖密钥、登录项或随航配置，不上传签名、配对信息或日志。
+先验证两端版本和 30 包无声测试。经我同意并由我点开始后，再验证放腕收音和结束后静音。
+说明实测结果、尚未验证的场景和如何退回原版。
+```
+
+### Upgrade with AI
+
+```text
+Check out tag v1.2.1 of https://github.com/nenglich717-dot/DeskFerry in a new folder.
+Read the upgrade guide in WatchMic/README.md and the build scripts. Back up the
+existing setup and run the three offline checks. Update only the watch app to
+build 11 and the Mac microphone receiver to build 8. Reuse my signing team and
+bundle identifiers. Keep the original identity folder beside the installed
+receiver, the driver, login job, pairing and Sidecar setup. Stop if the original
+sender key is missing. Never share credentials, local files or logs.
+Wait for me to finish calls, stop capture and approve downtime before switching.
+Check both builds and the 30-packet silent test. Wait for me to tap Start before
+testing with my wrist down. Verify Stop, report limitations and explain rollback.
+```
+
+### 整套安装
+
 在 Mac 上打开可以访问终端和本地文件的编程助手，复制下面整段。先准备好实体屏、iPad 和手表。没有手表时可跳过语音。AI 能协助检查、构建和排错，系统授权、签名账户、核对配对码和是否开麦由你掌握。
 
 ```text
-请按我的设备部署「屏渡 · DeskFerry」v1.2.0，依次完成 iPad 随航、触控键盘和手表麦克风。
-源码 https://github.com/nenglich717-dot/DeskFerry ，检出 v1.2.0 标签。使用独立目录。
+请按我的设备部署「屏渡 · DeskFerry」v1.2.1，依次完成 iPad 随航、触控键盘和手表麦克风。
+源码 https://github.com/nenglich717-dot/DeskFerry ，检出 v1.2.1 标签。使用独立目录。
 先读 README.md、TouchPanel/README.md、WatchMic/README.md 及要执行的脚本。
 只输出脱敏结论。不要上传文件，不要向我索取密码、私钥、验证码、配对码或完整日志。
 检查硬件和系统、Xcode 与 watchOS SDK、本机 Apple Development 身份是否可用。
@@ -40,7 +76,7 @@ Use your iPad as a Mac display, type and click from a floating panel, and send y
 3. 按 WatchMic/README.md 先完成三项离线检查。使用我自己的 Xcode Team 与唯一的手表
    Bundle ID。不要使用作者的证书或把本地配置提交到 Git。告诉我描述文件何时到期。
    解释声卡安装、默认输入临时切换和后台待命的影响。安装驱动、重启或添加登录项前
-   分别等我确认。不要关闭系统安全保护。用这台 Mac 新生成的同一套密钥配套构建。
+   分别等我确认。不要关闭系统安全保护。首次安装才用新密钥配套部署。已有麦克风请按升级指南保留原密钥。
 4. 两端配对码只在设备上核对。先做 30 包无声测试。等我主动按「开始」再测试真实输入。
    逐项报告桌面、触控、蓝牙、声卡、目标应用实际收音、结束后恢复及未验证项。
    给出本机的回退步骤。不要把编译成功或设备可见当作完成。
@@ -50,8 +86,8 @@ Use your iPad as a Mac display, type and click from a floating panel, and send y
 <summary><strong>Install the full setup with AI · English prompt</strong></summary>
 
 ```text
-Help me set up DeskFerry v1.2.0 from https://github.com/nenglich717-dot/DeskFerry
-on my Mac. Check out tag v1.2.0 in a separate folder. Read README.md,
+Help me set up DeskFerry v1.2.1 from https://github.com/nenglich717-dot/DeskFerry
+on my Mac. Check out tag v1.2.1 in a separate folder. Read README.md,
 TouchPanel/README.md, WatchMic/README.md and the relevant scripts first.
 Keep device IDs, names, keys, codes, logs and addresses on the device. Never
 ask for passwords or upload my build. Back up existing components and skip
@@ -63,8 +99,8 @@ anything already working. Tell me which parts my devices support.
    panel or requesting control permissions. Verify clicks, Chinese/English
    input and resizing in a blank document.
 3. Run the three offline checks in WatchMic/README.md. Use my own Xcode
-   team and a unique watch bundle ID. Explain profile expiry. Build the
-   receiver and driver together using fresh local keys. Ask separately before
+   team and a unique watch bundle ID. Explain profile expiry. For a first install, build the
+   receiver and driver together using fresh local keys. Keep existing keys on upgrades. Ask separately before
    driver installation, restarting, changing permissions or adding a login job.
    Leave system security protections in place.
 4. Let me compare pairing codes on the devices. Verify the silent 30-packet
@@ -86,7 +122,7 @@ anything already working. Tell me which parts my devices support.
 ```text
 请帮我在这台 Mac 上首次安装「屏渡 · DeskFerry」。
 我想从 iPad 主屏一键连接 Mac 随航。
-项目地址 https://github.com/nenglich717-dot/DeskFerry ，请检出 v1.2.0 标签。
+项目地址 https://github.com/nenglich717-dot/DeskFerry ，请检出 v1.2.1 标签。
 
 请在本机过滤终端输出，不把设备名、地址、密钥或完整日志传到聊天。
 1. 获取完整源码，核对已有目录的来源，保留本地修改。阅读 README 和安装脚本。
@@ -116,7 +152,7 @@ Open a coding assistant such as Codex on your Mac with local file and terminal a
 ```text
 Help me set up DeskFerry on this Mac for the first time so I can start Sidecar
 from my iPad.
-Project https://github.com/nenglich717-dot/DeskFerry (tag v1.2.0)
+Project https://github.com/nenglich717-dot/DeskFerry (tag v1.2.1)
 
 Filter terminal output locally before sharing it in chat.
 1. Get the full source. Check any existing checkout and preserve local edits.
@@ -171,7 +207,7 @@ Filter terminal output locally before sharing it in chat.
 ### 1. 在 Mac 上确认能找到 iPad
 
 ```bash
-git clone --branch v1.2.0 https://github.com/nenglich717-dot/DeskFerry.git
+git clone --branch v1.2.1 https://github.com/nenglich717-dot/DeskFerry.git
 cd DeskFerry
 ./script/build_and_run.sh --verify
 id -un

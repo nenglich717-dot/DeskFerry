@@ -1,5 +1,8 @@
 import Foundation
+#if !PULL_RECEIVER_TEST
 import CoreBluetooth
+import os
+#endif
 
 // Manager and all of its callbacks use the main queue. GATT subscription
 // only selects a return path. MicSession still authenticates each message.
@@ -20,6 +23,19 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
         init(_ central: CBCentral) { self.central = central }
     }
 
+    // Pull clients need no subscription, so there is no unsubscribe event.
+    // Keep only the current assembly or last complete reply for each central.
+    private struct PullSlot {
+        var assembler = BLEWire.Assembly()
+        var reply: Data?
+        var expires = ContinuousClock.now + .seconds(2)
+    }
+    private var pullSlots: [UUID: PullSlot] = [:]
+    private var pullCleanup: Task<Void, Never>?
+    private var pull: CBMutableCharacteristic?
+    #if !PULL_RECEIVER_TEST
+    private let routeLog = OSLog(subsystem: "local.deskferry.mic.receiver", category: "Transport")
+    #endif
     private var manager: CBPeripheralManager?
     private var service: CBMutableService?
     private var up: CBMutableCharacteristic?
@@ -46,6 +62,10 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
     }
 
     private func reset() {
+        pullCleanup?.cancel()
+        pullCleanup = nil
+        pullSlots.removeAll()
+        pull = nil
         service = nil
         up = nil
         down = nil
@@ -67,8 +87,12 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
                 properties: [.writeWithoutResponse, .write], value: nil, permissions: .writeable)
             let output = CBMutableCharacteristic(type: CBUUID(string: BLEWire.downID),
                 properties: .notify, value: nil, permissions: [])
+            let exchange = CBMutableCharacteristic(type: CBUUID(string: BLEWire.pullID),
+                properties: [.read, .writeWithoutResponse, .write], value: nil,
+                permissions: [.readable, .writeable])
             let channel = CBMutableService(type: CBUUID(string: BLEWire.serviceID), primary: true)
-            channel.characteristics = [input, output]
+            channel.characteristics = [input, output, exchange]
+            pull = exchange
             up = input
             down = output
             service = channel
@@ -119,20 +143,73 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
         }
     }
 
+    private func prunePullSlots() {
+        let now = ContinuousClock.now
+        pullSlots = pullSlots.filter { $0.value.expires > now }
+    }
+
+    // Arm at most one deadline. Renewals do not create one timer per frame.
+    private func scheduleCleanup() {
+        guard pullCleanup == nil, let next = pullSlots.values.map({ $0.expires }).min() else { return }
+        pullCleanup = Task { [weak self] in
+            do { try await Task.sleep(until: next, clock: .continuous) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.pullCleanup = nil
+            self.prunePullSlots()
+            self.scheduleCleanup()
+        }
+    }
+
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+        guard peripheral === manager, request.characteristic.uuid == pull?.uuid else {
+            return peripheral.respond(to: request, withResult: .readNotPermitted)
+        }
+        prunePullSlots()
+        guard let reply = pullSlots[request.central.identifier]?.reply else {
+            return peripheral.respond(to: request, withResult: .attributeNotFound)
+        }
+        guard (0...reply.count).contains(request.offset) else {
+            return peripheral.respond(to: request, withResult: .invalidOffset)
+        }
+        // Long reads can include a final request exactly at the end of the value.
+        request.value = Data(reply.dropFirst(request.offset))
+        peripheral.respond(to: request, withResult: .success)
+        #if !PULL_RECEIVER_TEST
+        if request.offset == 0 && routeLog.isEnabled(type: .debug) {
+            os_log("readback", log: routeLog, type: .debug)
+        }
+        #endif
+    }
+
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
         guard peripheral === manager, let first = requests.first else { return }
-        guard let peer = peers[first.central.identifier] else {
-            return peripheral.respond(to: first, withResult: .insufficientAuthorization)
-        }
         guard requests.count <= 64 else {
             return peripheral.respond(to: first, withResult: .insufficientResources)
         }
+        let id = first.central.identifier
+        let isPull = first.characteristic.uuid == pull?.uuid
+        var draft: BLEWire.Assembly
+        if isPull {
+            prunePullSlots()
+            guard pullSlots[id] != nil || pullSlots.count < 4 else {
+                return peripheral.respond(to: first, withResult: .insufficientResources)
+            }
+            draft = pullSlots[id]?.assembler ?? BLEWire.Assembly()
+        } else {
+            guard let peer = peers[id] else {
+                return peripheral.respond(to: first, withResult: .insufficientAuthorization)
+            }
+            draft = peer.lastWrite.duration(to: .now) > .seconds(2) ? BLEWire.Assembly() : peer.assembler
+        }
         // Stage the complete ATT batch before dispatching any application events.
-        var draft = peer.lastWrite.duration(to: .now) > .seconds(2) ? BLEWire.Assembly() : peer.assembler
         var packets: [BLEWire.Packet] = []
         for request in requests {
-            guard request.characteristic.uuid == up?.uuid, request.central.identifier == peer.central.identifier else {
+            guard request.characteristic.uuid == (isPull ? pull : up)?.uuid, request.central.identifier == id else {
                 return peripheral.respond(to: request, withResult: .writeNotPermitted)
+            }
+            // One reply slot means only one outstanding request in pull mode.
+            if isPull && !packets.isEmpty {
+                return peripheral.respond(to: request, withResult: .invalidPdu)
             }
             guard request.offset == 0 else {
                 return peripheral.respond(to: request, withResult: .invalidOffset)
@@ -146,6 +223,24 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
                 return peripheral.respond(to: request, withResult: .invalidPdu)
             }
         }
+        if isPull {
+            var slot = PullSlot(assembler: draft)
+            if let packet = packets.first {
+                let parts = response(to: packet, mtu: 512, single: true)
+                guard peripheral === manager, pull != nil, parts.count == 1 else {
+                    return peripheral.respond(to: first, withResult: .unlikelyError)
+                }
+                slot.reply = parts[0]
+            }
+            // Commit before acknowledging the final write. The central can
+            // immediately read, and a partial next request hides the old value.
+            pullSlots[id] = slot
+            scheduleCleanup()
+            return peripheral.respond(to: first, withResult: .success)
+        }
+        guard let peer = peers[id] else {
+            return peripheral.respond(to: first, withResult: .insufficientAuthorization)
+        }
         peer.assembler = draft
         peer.lastWrite = .now
         peripheral.respond(to: first, withResult: .success)
@@ -155,9 +250,7 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
         }
     }
 
-    private func reply(to packet: BLEWire.Packet, peer: Peer, peripheral: CBPeripheralManager) {
-        let mtu = min(peer.central.maximumUpdateValueLength, 512)
-        let fragments: [Data]
+    private func response(to packet: BLEWire.Packet, mtu: Int, single: Bool) -> [Data] {
         do {
             guard let handle = onRequest else { throw MicError.invalid }
             let path: String
@@ -168,11 +261,18 @@ final class BluetoothReceiver: NSObject, @preconcurrency CBPeripheralManagerDele
             default: throw MicError.invalid
             }
             let result = try handle(path, packet.payload)
-            fragments = try BLEWire.split(id: packet.id, op: packet.op, payload: result, mtu: mtu)
+            let parts = try BLEWire.split(id: packet.id, op: packet.op, payload: result, mtu: mtu)
+            guard !single || parts.count == 1 else { throw MicError.invalid }
+            return parts
         } catch {
-            guard let rejection = try? BLEWire.split(id: packet.id, op: 255, payload: Data(), mtu: mtu) else { return }
-            fragments = rejection
+            return (try? BLEWire.split(id: packet.id, op: 255, payload: Data(), mtu: mtu)) ?? []
         }
+    }
+
+    private func reply(to packet: BLEWire.Packet, peer: Peer, peripheral: CBPeripheralManager) {
+        let mtu = min(peer.central.maximumUpdateValueLength, 512)
+        let fragments = response(to: packet, mtu: mtu, single: false)
+        guard !fragments.isEmpty else { return }
         guard peripheral === manager, peers[peer.central.identifier] === peer else { return }
         if peer.queuedAt.duration(to: .now) > .seconds(2) { peer.queue.removeAll() }
         // Never truncate a response or grow an unbounded queue on a stalled link.

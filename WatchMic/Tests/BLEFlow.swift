@@ -155,6 +155,115 @@ struct BLEFlow {
         print("OK · 前台自动准备不收音、重复事件不重入、录音不中断、停止后保持静音、掉线重试和取消")
     }
 
+    // A single paired peer is reused throughout. Faults occur after the link
+    // has connected, so none of them should require another user start.
+    static func recovery(_ pair: SavedPair, sample: Data) async throws {
+        enum Fault { case none, retry, delayed, lost, holdSound, holdOpen }
+        let mac = MicSession()
+        try mac.use(pair.secret)
+        let keys = try Wire.Keys(pair.secret)
+        let expected = try BLEVoice.unpack(BLEVoice.pack(sample))
+        let stale = Data(repeating: 0, count: sample.count)
+        var fault = Fault.none
+        var pending: CheckedContinuation<Void, Never>?
+        var opens = 0, sounds = 0, received = 0, stops = 0
+        var current: UUID?
+        var original: UUID?
+        var delayStarted = false
+        mac.onAudio = { data in
+            precondition(data == expected, "Replayed old speech")
+            received += 1
+        }
+        let watch = WatchLink(load: { pair }, save: { _ in preconditionFailure() }, remove: {},
+            bluetoothPost: { path, body in
+                let frame = try keys.read(body, from: .watch)
+                precondition(path == "stream")
+                if original == nil { original = frame.id }
+                precondition(frame.id == original)
+                let reply: Data
+                switch frame.kind {
+                case .open:
+                    opens += 1
+                    reply = try mac.receive(Request(path: "/v1/stream", body: body))
+                    let issued = try keys.read(reply, from: .mac).stream
+                    precondition(issued != nil && issued != current)
+                    current = issued
+                    if fault == .holdOpen {
+                        fault = .none
+                        await withCheckedContinuation { pending = $0 }
+                    }
+                case .sound:
+                    precondition(frame.stream == current)
+                    sounds += 1
+                    let mode = fault
+                    fault = .none
+                    if mode == .retry { return try keys.seal(frame.reply(.retry), from: .mac) }
+                    reply = try mac.receive(Request(path: "/v1/stream", body: body))
+                    if mode == .lost { throw MicError.offline } // accepted, ACK lost
+                    if mode == .holdSound { await withCheckedContinuation { pending = $0 } }
+                    if mode == .delayed {
+                        delayStarted = true
+                        try await Task.sleep(for: .milliseconds(800))
+                        mac.tick()
+                        precondition(!mac.live)
+                    }
+                case .stop:
+                    stops += 1
+                    reply = try mac.receive(Request(path: "/v1/stream", body: body))
+                default: preconditionFailure("Unexpected standby or pairing")
+                }
+                return reply
+            })
+        watch.start()
+        watch.send(sample)
+        try await wait { watch.online && mac.live }
+        precondition(opens == 1 && received == 1)
+
+        for issue in [Fault.retry, .lost, .delayed, .holdSound] {
+            let previous = (opens, sounds, received)
+            let beforeFault = ProcessInfo.processInfo.systemUptime
+            fault = issue
+            watch.send(sample)
+            if issue == .delayed {
+                try await wait { delayStarted }
+                try await Task.sleep(for: .milliseconds(650))
+                watch.send(stale)
+            }
+            if issue == .holdSound {
+                try await wait { pending != nil }
+                watch.bluetoothDisconnected()
+                precondition(!watch.online && watch.status == "正在重连…")
+                watch.send(stale)
+                pending?.resume()
+                pending = nil
+            }
+            // Recovery must start without a second sound or a hardware reconnect.
+            try await wait { opens == previous.0 + 1 }
+            precondition(!watch.online && !mac.live && stops == 0 && sounds == previous.1 + 1)
+            precondition(received == previous.2 + (issue == .retry ? 0 : 1))
+            // A queued capture callback from before recovery must also be dropped.
+            watch.send(stale, capturedAt: beforeFault)
+            watch.send(sample)
+            try await wait { watch.online && mac.live }
+            precondition(sounds == previous.1 + 2 && opens == previous.0 + 1)
+        }
+        // Lose the link between two packets. Ignore a delayed open ACK after stop.
+        fault = .holdOpen
+        let beforeStop = sounds
+        watch.bluetoothDisconnected()
+        precondition(!watch.online)
+        try await wait { pending != nil }
+        watch.send(stale)
+        watch.stop()
+        try await wait { stops == 1 }
+        pending?.resume()
+        pending = nil
+        watch.send(sample)
+        try await Task.sleep(for: .milliseconds(150))
+        precondition(!watch.online && !mac.live && stops == 1 && opens == 6 && sounds == beforeStop)
+        print("OK · 单次重试、丢回执、800 ms 迟到、断线和过时回执、重连时停止，复用同一模拟连接且不补发旧音频")
+    }
+
     static func main() async throws {
         try framing()
         let mac = MicSession()
@@ -253,5 +362,6 @@ struct BLEFlow {
         watch.forget()
         precondition(saved == nil && !watch.paired)
         try await standby(pair, sample: sample)
+        try await recovery(pair, sample: sample)
     }
 }

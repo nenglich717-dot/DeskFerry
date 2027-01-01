@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Combine
+import os
 
 @MainActor final class DeskMic: ObservableObject {
     @Published private(set) var ready = false
@@ -25,6 +26,8 @@ import Combine
     }
     private var checkID: UUID?
     private var received = Set<UInt64>()
+    // Debug stream only. Emit no PCM, levels, text or device information.
+    private let transportLog = OSLog(subsystem: "local.deskferry.mic.receiver", category: "Transport")
     private let radio = BluetoothReceiver()
     private let audio = AudioBridge()
     private let session = MicSession()
@@ -77,6 +80,9 @@ import Combine
         }
         session.onAudio = { [weak self] data in
             guard let self, self.device else { return }
+            if self.transportLog.isEnabled(type: .debug) {
+                os_log("accepted", log: self.transportLog, type: .debug)
+            }
             self.clearStandby()
             // A completed self-test no longer describes the current connection.
             if self.checkID != nil {

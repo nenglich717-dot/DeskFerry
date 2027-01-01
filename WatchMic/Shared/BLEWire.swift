@@ -5,6 +5,8 @@ enum BLEWire {
     static let serviceID = "60E884AF-C3AB-43C5-838F-0CD986E4FF37"
     static let upID = "60E884AF-C3AB-43C5-838F-0CD986E4FF38"
     static let downID = "60E884AF-C3AB-43C5-838F-0CD986E4FF39"
+    // Optional request/readback channel. Older hosts use upID and downID.
+    static let pullID = "60E884AF-C3AB-43C5-838F-0CD986E4FF3A"
     private static let header = 7
     private static let limit = 2048
     struct Packet {

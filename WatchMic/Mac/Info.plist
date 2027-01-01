@@ -8,7 +8,7 @@
     <key>CFBundleIdentifier</key><string>local.deskferry.mic.receiver</string>
     <key>CFBundleExecutable</key><string>DeskFerryMic</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleVersion</key><string>7</string>
+    <key>CFBundleVersion</key><string>8</string>
     <key>NSBluetoothAlwaysUsageDescription</key><string>发布屏渡麦克风的蓝牙服务，供附近的 Apple Watch 配对并传送加密声音。</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
     <key>CFBundleIconFile</key><string>Mic</string>

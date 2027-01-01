@@ -3,6 +3,46 @@ import Combine
 import Foundation
 import WatchKit
 
+// Process-local diagnostics. Callers pass fixed event labels, never audio,
+// device identifiers, pairing values or system error descriptions.
+@MainActor
+final class MicTrace: ObservableObject {
+    struct Event {
+        let time: Date
+        let message: String
+    }
+
+    static let shared = MicTrace()
+    private let capacity = 20
+    @Published private var ring = [Event]()
+    private var next = 0
+
+    private init() {}
+
+    var newestFirst: [Event] {
+        Array(ring[..<next].reversed()) + Array(ring[next...].reversed())
+    }
+
+    static func note(_ message: String) {
+        shared.record(String(message.prefix(48)))
+    }
+
+    private func record(_ message: String) {
+        let now = Date()
+        if !ring.isEmpty {
+            let last = ring[next == 0 ? ring.count - 1 : next - 1]
+            if last.message == message, abs(now.timeIntervalSince(last.time)) < 30 { return }
+        }
+        let event = Event(time: now, message: message)
+        if ring.count < capacity {
+            ring.append(event)
+        } else {
+            ring[next] = event
+            next = (next + 1) % capacity
+        }
+    }
+}
+
 // Each tap owns one converter, one unfinished packet and a small, lossy handoff.
 // The tap never queues tasks or waits for the network. Nothing is written to disk.
 private final class MicPackets: @unchecked Sendable {
@@ -14,6 +54,11 @@ private final class MicPackets: @unchecked Sendable {
     private let output: AVAudioPCMBuffer
     private let sink: AsyncStream<Frame>.Continuation
     private let lock = NSLock()
+    // Measure completed packets on the tap thread, independent of how quickly
+    // the main actor can deliver them. Never hold this lock during conversion.
+    private let heartbeatLock = NSLock()
+    private var lastPacket: TimeInterval = 0
+    var latestPacketTime: TimeInterval { heartbeatLock.withLock { lastPacket } }
     private let packetBytes = 1_920 * MemoryLayout<Int16>.stride // 120 ms
     private var pending = Data()
     private var lastInput: TimeInterval?
@@ -75,6 +120,11 @@ private final class MicPackets: @unchecked Sendable {
             pending.append(contentsOf: bytes[offset..<(offset + n)])
             offset += n
             if pending.count == packetBytes {
+                // The audio callback must never block on the watchdog.
+                if heartbeatLock.try() {
+                    lastPacket = now
+                    heartbeatLock.unlock()
+                }
                 sink.yield(Frame(pcm: pending, created: now))
                 pending.removeAll(keepingCapacity: true)
             }
@@ -92,7 +142,6 @@ final class MicCapture: ObservableObject {
     private var observers: [NSObjectProtocol] = []
     private var delivery: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
-    private var lastFrame: TimeInterval = 0
     private weak var link: WatchLink?
     private let session = AVAudioSession.sharedInstance()
 
@@ -107,6 +156,7 @@ final class MicCapture: ObservableObject {
         generation &+= 1
         let token = generation
         phase = .starting
+        MicTrace.note("请求开麦")
         Task { [self] in
             let granted = await AVAudioApplication.requestRecordPermission()
             guard token == generation else { return }
@@ -140,34 +190,42 @@ final class MicCapture: ObservableObject {
                 observeInterruptions(token)
                 link.onFailure = { [weak self] message in
                     guard let self, self.generation == token else { return }
-                    self.interrupt(message)
+                    self.interrupt(message, event: "传输启动失败")
                 }
                 phase = .recording
+                let startedAt = ProcessInfo.processInfo.systemUptime
+                MicTrace.note("开始收音")
                 link.start()
                 guard token == generation else { return }
-                lastFrame = ProcessInfo.processInfo.systemUptime
                 delivery = Task { [weak self] in
                     for await frame in pipe.stream {
                         guard let self, token == self.generation, !Task.isCancelled else { return }
                         let now = ProcessInfo.processInfo.systemUptime
                         guard now - frame.created < 0.42 else { continue }
-                        self.lastFrame = now
-                        link.send(frame.pcm)
+                        link.send(frame.pcm, capturedAt: frame.created)
                     }
-                    if let self, token == self.generation { self.interrupt("音频已中断，请点开始") }
+                    if let self, token == self.generation {
+                        self.interrupt("音频已中断，请点开始", event: "音频采集流结束")
+                    }
                 }
                 watchdog = Task { [weak self] in
                     while !Task.isCancelled {
                         do { try await Task.sleep(nanoseconds: 1_000_000_000) } catch { return }
                         guard let self, token == self.generation else { return }
-                        if self.engine?.isRunning != true || ProcessInfo.processInfo.systemUptime - self.lastFrame > 3 {
-                            self.interrupt("收音已中断，请点开始")
+                        guard self.engine?.isRunning == true else {
+                            self.interrupt("收音已中断，请点开始", event: "音频引擎已停止")
+                            return
+                        }
+                        let now = ProcessInfo.processInfo.systemUptime
+                        let latest = max(startedAt, packets.latestPacketTime)
+                        if now - latest > 3 {
+                            self.interrupt("收音已中断，请点开始", event: "采集超过 3 秒无新帧")
                             return
                         }
                     }
                 }
             } catch {
-                interrupt("无法开启麦克风，请稍后重试")
+                interrupt("无法开启麦克风，请稍后重试", event: "开麦失败（\((error as NSError).code)）")
             }
         }
     }
@@ -192,13 +250,21 @@ final class MicCapture: ObservableObject {
                    raw == AVAudioSession.InterruptionType.ended.rawValue { return }
                 Task { @MainActor in
                     guard let self, self.generation == token else { return }
-                    self.interrupt("录音被打断，请点开始")
+                    let event: String
+                    switch name {
+                    case AVAudioSession.mediaServicesWereLostNotification: event = "系统音频服务丢失"
+                    case AVAudioSession.mediaServicesWereResetNotification: event = "系统音频服务重置"
+                    case AVAudioSession.interruptionNotification: event = "系统打断录音"
+                    default: event = "系统音频会话失活"
+                    }
+                    self.interrupt("录音被打断，请点开始", event: event)
                 }
             }
         }
     }
 
-    private func interrupt(_ reason: String) {
+    private func interrupt(_ reason: String, event: String? = nil) {
+        MicTrace.note(event ?? reason)
         endSession()
         phase = .idle
         issue = reason
@@ -211,6 +277,7 @@ final class MicCapture: ObservableObject {
     }
 
     private func endSession() {
+        if phase == .recording { MicTrace.note("停止收音") }
         generation &+= 1
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()

@@ -19,6 +19,12 @@ struct WatchMicApp: App {
                 }
             }
             .onChange(of: phase, initial: true) { _, phase in
+                switch phase {
+                case .active: MicTrace.note("前台活跃")
+                case .inactive: MicTrace.note("界面暂时失活")
+                case .background: MicTrace.note("进入后台")
+                @unknown default: break
+                }
                 link.setForeground(phase == .active)
             }
             .onChange(of: link.paired) { _, paired in
@@ -112,6 +118,10 @@ private struct Controls: View {
                     }
                     Button("重新配对") { forget = true }
                         .disabled(!idle || link.testing)
+                    if idle {
+                        Divider()
+                        RecentMicEvents()
+                    }
                 }
             }
             .navigationTitle("连接设置")
@@ -124,6 +134,32 @@ private struct Controls: View {
                 Button("取消", role: .cancel) {}
             }
         }
+    }
+}
+
+@MainActor
+private struct RecentMicEvents: View {
+    @ObservedObject private var trace = MicTrace.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("最近记录").font(.headline)
+            Text("仅保留本次运行的最近 20 条状态，不保存声音。")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(trace.newestFirst.enumerated()), id: \.offset) { row in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(row.element.time.formatted(date: .omitted, time: .standard))
+                        .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+                    Text(row.element.message)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
